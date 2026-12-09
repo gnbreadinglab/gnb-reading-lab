@@ -4,179 +4,217 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GnB Reading Lab | READ</title>
+<title>GnB Reading Lab | Student</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f7f5ef;color:#243047;font-family:Arial,sans-serif}
-header{background:#18263e;color:white;padding:25px 22px}
-.brand{font-size:23px;font-weight:bold;letter-spacing:.4px}
-.tagline{color:#d8c9a5;margin-top:7px;font-size:13px;letter-spacing:1px}
-main{max-width:760px;margin:25px auto;padding:0 16px 45px}
-.card{background:white;border:1px solid #e2dfd7;border-radius:18px;padding:22px;margin-bottom:17px}
-h2{margin:0 0 13px;font-size:21px}
-p{line-height:1.65}
-.muted{color:#7b8190;font-size:14px}
-input{width:100%;padding:15px;border:1px solid #ddd9d0;border-radius:11px;font-size:16px}
-button{border:0;border-radius:10px;padding:13px 17px;font-size:15px;cursor:pointer}
-.primary{background:#18263e;color:white}
-.secondary{background:#f0eee8;color:#243047}
-button:disabled{opacity:.35;cursor:default}
-.status{font-size:14px;color:#777;margin-top:12px}
-.lesson-title{font-size:23px;line-height:1.35;margin-bottom:20px}
-.mode{display:inline-block;color:#a58a50;font-size:12px;font-weight:bold;letter-spacing:2px;margin-bottom:10px}
-.progress-line{height:6px;background:#eeeae1;border-radius:9px;overflow:hidden;margin:12px 0 20px}
-.progress-fill{height:100%;width:0;background:#b49a62;transition:width .2s}
-.sentence-number{font-size:13px;color:#a58a50;font-weight:bold;letter-spacing:1px}
-.english{font-size:25px;font-weight:bold;line-height:1.55;margin:17px 0 22px;word-break:keep-all}
-.translation{background:#f7f5ef;border-radius:12px;padding:17px;font-size:18px;line-height:1.6;margin-bottom:15px}
-.section-title{font-size:15px;font-weight:bold;margin:20px 0 10px}
-.word{display:inline-block;background:#f3f0e8;border-radius:8px;padding:9px 12px;margin:4px;font-size:14px}
-.note{background:#f7f5ef;padding:15px;border-radius:10px;line-height:1.6;color:#596477}
-.nav{display:flex;justify-content:space-between;gap:10px;margin-top:23px}
-.nav button{flex:1}
-.hidden{display:none!important}
-@media(max-width:480px){
- header{padding:23px 20px}
- main{margin-top:18px;padding:0 13px 35px}
- .card{padding:19px}
- .english{font-size:23px}
-}
+header{background:#18263e;color:white;padding:22px}
+header b{font-size:21px}
+header p{color:#d8c9a5;font-size:13px}
+main{max-width:850px;margin:25px auto;padding:0 16px}
+.card{background:white;border:1px solid #e2dfd7;border-radius:16px;padding:22px;margin-bottom:18px}
+h2{font-size:20px;margin:0 0 16px}
+input,select{width:100%;padding:14px;border:1px solid #d9d7d0;border-radius:9px;font-size:16px;background:white}
+button{background:#18263e;color:white;border:0;border-radius:9px;padding:13px 17px;font-size:15px;cursor:pointer}
+button:disabled{opacity:.35}
+.status{color:#777;font-size:14px}
+.gold{color:#aa8c51;font-weight:bold}
+.english{font-size:25px;font-weight:bold;line-height:1.5;margin:22px 0}
+.korean{font-size:19px;color:#596477;margin:16px 0}
+.controls{display:flex;flex-wrap:wrap;gap:9px;margin:16px 0}
+.soft{background:#f0eee8;color:#243047}
+.lesson-info{color:#777;margin-bottom:16px}
+.note{background:#f7f5ef;padding:16px;border-radius:12px;margin-top:12px}
 </style>
 </head>
 <body>
 <header>
- <div class="brand">GnB Reading Lab</div>
- <div class="tagline">READ. LISTEN. UNDERSTAND.</div>
+<b>GnB Reading Lab</b>
+<p>READ. LISTEN. UNDERSTAND.</p>
 </header>
-
 <main>
- <section class="card">
-  <span class="mode">MY READING CLASS</span>
-  <h2>오늘의 영어 학습</h2>
-  <p class="muted">선생님이 게시한 학습 코드를 입력해 주세요.</p>
-  <input id="slug" placeholder="학습 코드 입력">
-  <p><button class="primary" onclick="loadLesson()">학습 자료 불러오기</button></p>
-  <div id="status" class="status">학습 코드를 입력해 주세요.</div>
- </section>
+<section class="card">
+<h2>My Reading Lesson</h2>
+<p class="status">선생님이 게시한 학습 자료를 확인해 보세요.</p>
+<input id="slug" placeholder="학습 코드 입력">
+<p><button onclick="loadLesson()">학습 자료 불러오기</button></p>
+<div id="status" class="status">학습 코드를 입력해 주세요.</div>
+</section>
 
- <section class="card hidden" id="lesson">
-  <span class="mode">READING CLASS</span>
-  <h2 class="lesson-title" id="title"></h2>
-  <div class="muted" id="level"></div>
+<section class="card" id="lesson" hidden>
+<div class="gold">READING CLASS</div>
+<h2 id="title"></h2>
+<div class="lesson-info" id="level"></div>
+<div class="gold" id="counter"></div>
 
-  <div class="progress-line">
-   <div class="progress-fill" id="progress"></div>
-  </div>
+<div class="english" id="english"></div>
 
-  <div class="sentence-number" id="number"></div>
-  <div class="english" id="english"></div>
+<div class="controls">
+<button class="soft" onclick="toggleTranslation()">해석 보기 / 숨기기</button>
+</div>
+<div class="korean" id="korean" hidden></div>
 
-  <button class="secondary" id="translationButton" onclick="toggleTranslation()">해석 보기</button>
-  <div class="translation hidden" id="translation"></div>
+<hr style="border:0;border-top:1px solid #eee;margin:24px 0">
 
-  <div class="section-title">KEY VOCABULARY</div>
-  <div id="vocabulary"></div>
+<div class="gold">LISTEN</div>
+<p>영어 음성 선택</p>
+<select id="voiceType" onchange="selectVoice()">
+<option value="female">미국식 여성 목소리</option>
+<option value="male">미국식 남성 목소리</option>
+</select>
 
-  <div class="section-title">GRAMMAR NOTE</div>
-  <div class="note" id="grammar"></div>
+<div class="controls">
+<button onclick="speak(false)">▶ 문장 듣기</button>
+<button class="soft" onclick="speak(true)">↻ 다시 듣기</button>
+</div>
+<div class="controls">
+<button class="soft" onclick="listenAndRead()">문장 보며 듣기</button>
+<button class="soft" onclick="listenOnly()">문장 없이 듣기</button>
+<button class="soft" onclick="stopSpeech()">■ 정지</button>
+</div>
+<div class="status" id="voiceStatus">음성을 준비하고 있습니다.</div>
 
-  <div class="nav">
-   <button class="secondary" id="prev" onclick="move(-1)">이전 문장</button>
-   <button class="primary" id="next" onclick="move(1)">다음 문장</button>
-  </div>
-  <div class="status" id="position"></div>
- </section>
+<hr style="border:0;border-top:1px solid #eee;margin:24px 0">
+
+<h3>KEY VOCABULARY</h3>
+<div id="vocabulary" class="note">등록된 어휘가 없습니다.</div>
+
+<h3 style="margin-top:24px">GRAMMAR NOTE</h3>
+<div id="grammar" class="note">등록된 문법 메모가 없습니다.</div>
+
+<div class="controls" style="margin-top:25px">
+<button class="soft" id="prev" onclick="move(-1)">이전 문장</button>
+<button id="next" onclick="move(1)">다음 문장</button>
+</div>
+<div class="status" id="endMessage"></div>
+</section>
 </main>
 
 <script>
-let sentences=[];
+let items=[];
 let current=0;
+let voices=[];
+
+function loadVoices(){
+ voices=window.speechSynthesis ? speechSynthesis.getVoices() : [];
+}
+if(window.speechSynthesis){
+ loadVoices();
+ speechSynthesis.onvoiceschanged=loadVoices;
+}
 
 async function loadLesson(){
- const slug=document.getElementById('slug').value.trim();
  const status=document.getElementById('status');
+ const slug=document.getElementById('slug').value.trim();
  if(!slug){status.textContent='학습 코드를 입력해 주세요.';return;}
-
  status.textContent='학습 자료를 불러오는 중입니다...';
-
  try{
   const response=await fetch('/api/student/lessons/'+encodeURIComponent(slug));
   const data=await response.json();
   if(!response.ok)throw new Error(data.error||'자료를 찾을 수 없습니다.');
-
-  sentences=data.items||[];
-  if(!sentences.length)throw new Error('승인된 문장이 없습니다.');
-
+  items=data.items||[];
+  if(!items.length)throw new Error('승인된 문장이 없습니다.');
   current=0;
   document.getElementById('title').textContent=data.title||'Reading Lesson';
   document.getElementById('level').textContent=data.level||'';
-  document.getElementById('lesson').classList.remove('hidden');
-  status.textContent='승인된 문장 '+sentences.length+'개를 불러왔습니다.';
-  renderSentence();
+  document.getElementById('lesson').hidden=false;
+  status.textContent='승인된 문장 '+items.length+'개를 불러왔습니다.';
+  showSentence();
  }catch(error){
   status.textContent='불러오기 실패: '+error.message;
  }
 }
 
-function renderSentence(){
- const item=sentences[current];
- document.getElementById('number').textContent=
-  'SENTENCE '+(current+1)+' / '+sentences.length;
+function showSentence(){
+ const item=items[current];
+ document.getElementById('counter').textContent='SENTENCE '+(current+1)+' / '+items.length;
  document.getElementById('english').textContent=item.source||'';
- document.getElementById('translation').textContent=item.translation||'';
- document.getElementById('translation').classList.add('hidden');
- document.getElementById('translationButton').textContent='해석 보기';
-
- document.getElementById('progress').style.width=
-  ((current+1)/sentences.length*100)+'%';
-
+ document.getElementById('korean').textContent=item.translation||'';
+ document.getElementById('korean').hidden=true;
+ document.getElementById('prev').disabled=current===0;
+ document.getElementById('next').disabled=current===items.length-1;
+ document.getElementById('endMessage').textContent=
+ current===items.length-1?'마지막 문장입니다.':'';
  const vocab=document.getElementById('vocabulary');
  vocab.replaceChildren();
-
- const words=item.vocabulary||[];
- if(!words.length){
-  vocab.textContent='등록된 어휘가 없습니다.';
-  vocab.className='muted';
- }else{
-  vocab.className='';
-  words.forEach(word=>{
-   const chip=document.createElement('span');
-   chip.className='word';
-   if(typeof word==='string'){
-    chip.textContent=word;
-   }else{
-    chip.textContent=[word.word,word.meaning].filter(Boolean).join(' · ');
-   }
-   vocab.append(chip);
+ if(item.vocabulary&&item.vocabulary.length){
+  item.vocabulary.forEach(word=>{
+   const p=document.createElement('p');
+   p.textContent=typeof word==='string'?word:
+    [word.word,word.meaning].filter(Boolean).join(' — ');
+   vocab.append(p);
   });
- }
-
+ }else vocab.textContent='등록된 어휘가 없습니다.';
  document.getElementById('grammar').textContent=
-  item.grammar_note||'등록된 문법 메모가 없습니다.';
-
- document.getElementById('prev').disabled=current===0;
- document.getElementById('next').disabled=current===sentences.length-1;
- document.getElementById('position').textContent=
-  current===sentences.length-1
-   ?'마지막 문장입니다.'
-   :'문장을 읽은 뒤 다음 문장으로 이동해 보세요.';
+ item.grammar_note||'등록된 문법 메모가 없습니다.';
+ stopSpeech();
 }
 
 function toggleTranslation(){
- const box=document.getElementById('translation');
- const button=document.getElementById('translationButton');
- const hidden=box.classList.toggle('hidden');
- button.textContent=hidden?'해석 보기':'해석 숨기기';
+ const el=document.getElementById('korean');
+ el.hidden=!el.hidden;
 }
 
-function move(direction){
- const next=current+direction;
- if(next<0||next>=sentences.length)return;
+function move(step){
+ const next=current+step;
+ if(next<0||next>=items.length)return;
  current=next;
- renderSentence();
+ showSentence();
+}
+
+function selectVoice(){
+ loadVoices();
+ const type=document.getElementById('voiceType').value;
+ const selected=findVoice(type);
+ document.getElementById('voiceStatus').textContent=
+ selected?'선택된 음성: '+selected.name:
+ '선택한 성별의 미국식 음성을 찾지 못해 기본 음성을 사용합니다.';
+}
+
+function findVoice(type){
+ const english=voices.filter(v=>v.lang&&v.lang.toLowerCase().startsWith('en-us'));
+ const names=type==='female'
+  ?/samantha|ava|zoe|victoria|karen|susan|allison|jenny|aria|female/i
+  :/alex|daniel|fred|tom|lee|david|guy|male/i;
+ return english.find(v=>names.test(v.name))||english[0]||voices[0]||null;
+}
+
+function speak(replay){
+ if(!items.length)return;
+ if(!window.speechSynthesis){
+  document.getElementById('voiceStatus').textContent='이 기기에서는 음성 기능을 지원하지 않습니다.';
+  return;
+ }
+ speechSynthesis.cancel();
+ const utterance=new SpeechSynthesisUtterance(items[current].source||'');
+ const voice=findVoice(document.getElementById('voiceType').value);
+ if(voice){
+  utterance.voice=voice;
+  utterance.lang=voice.lang;
+ }else utterance.lang='en-US';
+ utterance.rate=0.85;
+ utterance.onstart=()=>document.getElementById('voiceStatus').textContent='재생 중입니다.';
+ utterance.onend=()=>document.getElementById('voiceStatus').textContent='재생이 끝났습니다.';
+ utterance.onerror=()=>document.getElementById('voiceStatus').textContent='음성 재생을 시작하지 못했습니다.';
+ speechSynthesis.speak(utterance);
+}
+function listenAndRead(){
+ document.getElementById('korean').hidden=true;
+ speak(false);
+}
+function listenOnly(){
+ document.getElementById('korean').hidden=true;
+ document.getElementById('english').style.visibility='hidden';
+ speak(false);
+}
+function stopSpeech(){
+ if(window.speechSynthesis)speechSynthesis.cancel();
+ document.getElementById('english').style.visibility='visible';
+ document.getElementById('voiceStatus').textContent='정지되었습니다.';
 }
 </script>
 </body>
 </html>
+
 
 
