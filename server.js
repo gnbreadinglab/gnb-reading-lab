@@ -240,35 +240,36 @@ app.post("/api/teacher/ocr", teacherOnly, async (req, res) => {
         body: JSON.stringify({
           model: "gpt-4o-mini",
           messages: [
-            {
-              role: "system",
-              content:
-                "You are an accurate OCR assistant for English textbooks. " +
-                "Extract every visible English sentence in reading order. " +
-                "Preserve the original spelling, punctuation, capitalization, " +
-                "and sentence order. Do not translate, summarize, correct, " +
-                "or invent text. Ignore page numbers, headers, and isolated " +
-                "vocabulary lists. If a sentence is incomplete or unreadable, " +
-             "include only the readable text and mark it for teacher review. " +
-"Return the result as a valid JSON object with a sentences array. " +
-"Return JSON only."}
-            {
-              role: "user",
-              content: [
-                {
-                  type: "text",
-                  text: "이 교재 사진에서 영어 본문 문장을 순서대로 추출해 주세요."
-                },
-                {
-                  type: "image_url",
-                  image_url: {
-                    url: imageData,
-                    detail: "high"
-                  }
-                }
-              ]
-            }
-          ],
+  {
+    role: "system",
+    content:
+      "You are an accurate OCR assistant for English textbooks. " +
+      "Extract every visible English sentence in reading order. " +
+      "Preserve the original spelling, punctuation, capitalization, " +
+      "and sentence order. Do not translate, summarize, correct, " +
+      "or invent text. Ignore page numbers, headers, and isolated " +
+      "vocabulary lists. If a sentence is incomplete or unreadable, " +
+      "include only the readable text and mark it for teacher review. " +
+      "Return the result as a valid JSON object with a sentences array. " +
+      "Return JSON only."
+  },
+  {
+    role: "user",
+    content: [
+      {
+        type: "text",
+        text: "이 교재 사진에서 영어 본문 문장을 순서대로 추출해 주세요."
+      },
+      {
+        type: "image_url",
+        image_url: {
+          url: imageData,
+          detail: "high"
+        }
+      }
+    ]
+  }
+],
           response_format: {
             type: "json_object"
           },
