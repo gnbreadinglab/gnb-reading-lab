@@ -249,8 +249,9 @@ app.post("/api/teacher/ocr", teacherOnly, async (req, res) => {
                 "and sentence order. Do not translate, summarize, correct, " +
                 "or invent text. Ignore page numbers, headers, and isolated " +
                 "vocabulary lists. If a sentence is incomplete or unreadable, " +
-                "include only the readable text and mark it for teacher review."
-            },
+             "include only the readable text and mark it for teacher review. " +
+"Return the result as a valid JSON object with a sentences array. " +
+"Return JSON only."
             {
               role: "user",
               content: [
