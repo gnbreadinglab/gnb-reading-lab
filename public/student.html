@@ -15,9 +15,8 @@ main{max-width:850px;margin:25px auto;padding:0 16px}
 .card{background:white;border:1px solid #e2dfd7;border-radius:13px;padding:20px;margin-bottom:16px}
 h2{font-size:19px;margin:0 0 15px}
 input{width:100%;padding:13px;border:1px solid #d9d7d0;border-radius:8px;font-size:16px}
-button{background:#18263e;color:white;border:0;border-radius:8px;padding:12px 17px;font-size:15px;cursor:pointer}
+button{background:#18263e;color:white;border:0;border-radius:8px;padding:12px 17px;font-size:15px}
 .lesson{padding:17px 0;border-bottom:1px solid #eee}
-.lesson:last-child{border:0}
 .num{color:#aa8c51;font-size:12px;font-weight:bold}
 .en{font-size:19px;font-weight:bold;margin:7px 0}
 .ko{color:#596477;margin:7px 0}
@@ -53,10 +52,9 @@ async function loadLesson(){
   const data=await response.json();
   if(!response.ok)throw new Error(data.error||'자료를 찾을 수 없습니다.');
   document.getElementById('title').textContent=data.title||'Reading Lesson';
-  const approved=(data.items||[]).filter(item=>item.approved===true);
   const area=document.getElementById('sentences');
   area.replaceChildren();
-  approved.forEach((item,index)=>{
+  (data.items||[]).forEach((item,index)=>{
    const article=document.createElement('article');
    article.className='lesson';
    const number=document.createElement('div');
@@ -67,12 +65,12 @@ async function loadLesson(){
    english.textContent=item.source||'';
    const korean=document.createElement('div');
    korean.className='ko';
-   korean.textContent=item.translation_draft||'';
+   korean.textContent=item.translation||'';
    article.append(number,english,korean);
    area.append(article);
   });
   document.getElementById('lesson').hidden=false;
-  status.textContent='승인된 문장 '+approved.length+'개를 불러왔습니다.';
+  status.textContent='승인된 문장 '+(data.items||[]).length+'개를 불러왔습니다.';
  }catch(error){
   status.textContent='불러오기 실패: '+error.message;
  }
@@ -80,3 +78,4 @@ async function loadLesson(){
 </script>
 </body>
 </html>
+
