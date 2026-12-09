@@ -1,0 +1,73 @@
+
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GnB Reading Lab · Cloud Publish</title>
+<style>
+:root{--n:#18263e;--i:#f7f5ef;--g:#b69a61;--l:#dedbd2}
+*{box-sizing:border-box}
+body{margin:0;background:var(--i);color:#273248;font:15px/1.5 Arial}
+header{background:var(--n);color:white;padding:20px max(18px,calc((100% - 900px)/2))}
+main{max-width:900px;margin:22px auto;padding:0 16px}
+.card{background:white;border:1px solid var(--l);border-radius:13px;padding:17px;margin-bottom:14px}
+h2{font-size:18px;margin:0 0 12px;color:var(--n)}
+input,textarea{width:100%;padding:11px;border:1px solid var(--l);border-radius:8px;font:inherit;margin:5px 0 10px}
+textarea{min-height:180px}
+button{background:var(--n);color:white;border:0;border-radius:8px;padding:11px 15px;cursor:pointer}
+.hint{font-size:13px;color:#6b7280}
+.status{background:#f5f2e9;padding:10px;border-radius:8px;margin:10px 0}
+a{color:#8b713e}
+</style>
+<header>
+<b>GnB Reading Lab</b>
+<div>Teacher Cloud Publish · Cross-device sharing beta</div>
+</header>
+<main>
+<section class="card">
+<h2>교사 자료 게시</h2>
+<label>교사 비밀번호</label>
+<input id="pw" type="password" placeholder="서버의 TEACHER_ACCESS_PASSWORD">
+<label>교재명</label>
+<input id="title" value="Subject Train 3 — Honeybees!">
+<label>학습 대상</label>
+<input id="level" value="초등 고학년">
+<label>문장 자료 JSON</label>
+<textarea id="items">[
+ {"source":"Can you hear that sound?","translation_draft":"저 소리가 들리니?","vocabulary":[],"grammar_note":"","approved":true},
+ {"source":"It's a little honeybee!","translation_draft":"작은 꿀벌이야!","vocabulary":[],"grammar_note":"","approved":false}
+]</textarea>
+<p class="hint">기존 승인 화면에서 만든 문장 배열을 JSON으로 붙여 넣는 개발용 게시 도구입니다. approved:true인 문장만 학생 페이지에 나타납니다.</p>
+<button onclick="publish()">클라우드에 게시하기</button>
+<div id="status" class="status">Supabase 설정 후 게시할 수 있습니다.</div>
+</section>
+</main>
+<script>
+async function publish(){
+ const status=document.getElementById('status');
+ try{
+  const items=JSON.parse(document.getElementById('items').value);
+  const r=await fetch('/api/teacher/lessons',{
+   method:'POST',
+   headers:{
+    'Content-Type':'application/json',
+    'x-teacher-password':document.getElementById('pw').value
+   },
+   body:JSON.stringify({
+    title:document.getElementById('title').value,
+    level:document.getElementById('level').value,
+    items
+   })
+  });
+  const d=await r.json();
+  if(!r.ok)throw new Error(d.error||'게시 실패');
+  const url=location.origin+d.studentUrl;
+  status.innerHTML='게시 완료! 학생 링크: <a target="_blank" rel="noopener"></a>';
+  status.querySelector('a').href=url;
+  status.querySelector('a').textContent=url;
+ }catch(e){
+  status.textContent='실패: '+e.message;
+ }
+}
+</script>
+</html>
