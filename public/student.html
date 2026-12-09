@@ -1,0 +1,82 @@
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GnB Reading Lab | Student</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f7f5ef;color:#243047;font-family:Arial,sans-serif}
+header{background:#18263e;color:white;padding:22px}
+header b{font-size:21px;letter-spacing:.5px}
+header p{margin:6px 0 0;color:#d8c9a5;font-size:13px}
+main{max-width:850px;margin:25px auto;padding:0 16px}
+.card{background:white;border:1px solid #e2dfd7;border-radius:13px;padding:20px;margin-bottom:16px}
+h2{font-size:19px;margin:0 0 15px}
+input{width:100%;padding:13px;border:1px solid #d9d7d0;border-radius:8px;font-size:16px}
+button{background:#18263e;color:white;border:0;border-radius:8px;padding:12px 17px;font-size:15px;cursor:pointer}
+.lesson{padding:17px 0;border-bottom:1px solid #eee}
+.lesson:last-child{border:0}
+.num{color:#aa8c51;font-size:12px;font-weight:bold}
+.en{font-size:19px;font-weight:bold;margin:7px 0}
+.ko{color:#596477;margin:7px 0}
+.status{color:#777;font-size:14px}
+</style>
+</head>
+<body>
+<header>
+<b>GnB Reading Lab</b>
+<p>READ. LISTEN. UNDERSTAND.</p>
+</header>
+<main>
+<section class="card">
+<h2>My Reading Lesson</h2>
+<p class="status">선생님이 게시한 학습 자료를 확인해 보세요.</p>
+<input id="slug" placeholder="학습 코드 입력">
+<p><button onclick="loadLesson()">학습 자료 불러오기</button></p>
+<div id="status" class="status">학습 코드를 입력해 주세요.</div>
+</section>
+<section class="card" id="lesson" hidden>
+<h2 id="title"></h2>
+<div id="sentences"></div>
+</section>
+</main>
+<script>
+async function loadLesson(){
+ const status=document.getElementById('status');
+ const slug=document.getElementById('slug').value.trim();
+ if(!slug){status.textContent='학습 코드를 입력해 주세요.';return;}
+ status.textContent='학습 자료를 불러오는 중입니다...';
+ try{
+  const response=await fetch('/api/student/lessons/'+encodeURIComponent(slug));
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||'자료를 찾을 수 없습니다.');
+  document.getElementById('title').textContent=data.title||'Reading Lesson';
+  const approved=(data.items||[]).filter(item=>item.approved===true);
+  const area=document.getElementById('sentences');
+  area.replaceChildren();
+  approved.forEach((item,index)=>{
+   const article=document.createElement('article');
+   article.className='lesson';
+   const number=document.createElement('div');
+   number.className='num';
+   number.textContent='SENTENCE '+(index+1);
+   const english=document.createElement('div');
+   english.className='en';
+   english.textContent=item.source||'';
+   const korean=document.createElement('div');
+   korean.className='ko';
+   korean.textContent=item.translation_draft||'';
+   article.append(number,english,korean);
+   area.append(article);
+  });
+  document.getElementById('lesson').hidden=false;
+  status.textContent='승인된 문장 '+approved.length+'개를 불러왔습니다.';
+ }catch(error){
+  status.textContent='불러오기 실패: '+error.message;
+ }
+}
+</script>
+</body>
+</html>
