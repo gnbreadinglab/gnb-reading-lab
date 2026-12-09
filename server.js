@@ -12,7 +12,7 @@ const app = express();
 const PORT = Number(process.env.PORT || 3000);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-app.use(express.json({ limit: "1mb" }));
+app.use(express.json({ limit: "12mb" }));
 app.use(express.static(path.join(__dirname, "public")));
 
 const configured = Boolean(
@@ -200,6 +200,117 @@ async function saveGeneratedQuestions(slug, items, level) {
   if (error) throw error;
   return questions;
 }
+
+// 교재 사진에서 영어 문장 추출
+app.post("/api/teacher/ocr", teacherOnly, async (req, res) => {
+  if (!process.env.OPENAI_API_KEY) {
+    return res.status(503).json({
+      error: "OpenAI API 키가 설정되지 않았습니다."
+    });
+  }
+
+  try {
+    const { imageData } = req.body || {};
+
+    if (
+      typeof imageData !== "string" ||
+      !/^data:image\/(jpeg|jpg|png|webp);base64,/i.test(imageData)
+    ) {
+      return res.status(400).json({
+        error: "JPG, PNG 또는 WEBP 사진을 올려 주세요."
+      });
+    }
+
+    const base64 = imageData.split(",")[1] || "";
+
+    if (base64.length > 10 * 1024 * 1024) {
+      return res.status(413).json({
+        error: "사진 용량이 너무 큽니다. 더 작은 사진으로 시도해 주세요."
+      });
+    }
+
+    const response = await fetch(
+      "https://api.openai.com/v1/chat/completions",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${process.env.OPENAI_API_KEY}`
+        },
+        body: JSON.stringify({
+          model: "gpt-4o-mini",
+          messages: [
+            {
+              role: "system",
+              content:
+                "You are an accurate OCR assistant for English textbooks. " +
+                "Extract every visible English sentence in reading order. " +
+                "Preserve the original spelling, punctuation, capitalization, " +
+                "and sentence order. Do not translate, summarize, correct, " +
+                "or invent text. Ignore page numbers, headers, and isolated " +
+                "vocabulary lists. If a sentence is incomplete or unreadable, " +
+                "include only the readable text and mark it for teacher review."
+            },
+            {
+              role: "user",
+              content: [
+                {
+                  type: "text",
+                  text: "이 교재 사진에서 영어 본문 문장을 순서대로 추출해 주세요."
+                },
+                {
+                  type: "image_url",
+                  image_url: {
+                    url: imageData,
+                    detail: "high"
+                  }
+                }
+              ]
+            }
+          ],
+          response_format: {
+            type: "json_object"
+          },
+          max_tokens: 3000
+        })
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(
+        result.error?.message || "사진 분석에 실패했습니다."
+      );
+    }
+
+    const content = result.choices?.[0]?.message?.content;
+    if (!content) {
+      throw new Error("OCR 결과가 비어 있습니다.");
+    }
+
+    const parsed = JSON.parse(content);
+    const sentences = parsed.sentences;
+
+    if (
+      !Array.isArray(sentences) ||
+      sentences.some(x => typeof x !== "string")
+    ) {
+      throw new Error("문장 추출 결과 형식이 올바르지 않습니다.");
+    }
+
+    res.json({
+      ok: true,
+      sentences
+    });
+
+  } catch (error) {
+    console.error("OCR error:", error.message);
+    res.status(500).json({
+      error: error.message || "사진에서 문장을 추출하지 못했습니다."
+    });
+  }
+});
 
 app.get("/api/health", (_req, res) => {
   res.json({
