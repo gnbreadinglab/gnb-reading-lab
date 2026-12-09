@@ -251,10 +251,10 @@ app.post("/api/teacher/ocr", teacherOnly, async (req, res) => {
       "vocabulary lists. If a sentence is incomplete or unreadable, " +
       "include only the readable text and mark it for teacher review. " +
       "Return the result as a valid JSON object with a sentences array. " +
-      "Return JSON only."
-  },
-  {
-    role: "user",
+  "Return JSON only."
+},
+{
+  role: "user",
     content: [
       {
         type: "text",
