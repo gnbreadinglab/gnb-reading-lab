@@ -122,19 +122,24 @@ async function generateQuestions(items, level = "") {
             role: "system",
             content:
               "You are an expert English reading teacher for Korean elementary and middle school students. " +
-              "Create exactly 3 multiple-choice reading comprehension questions in Korean. " +
-              "Use only the supplied passage. Do not invent facts. " +
-              "Create 2 questions about explicit details and 1 question about the main idea or a reasonable inference. " +
-              "Each question must have exactly 4 Korean answer choices and exactly 1 correct answer. " +
+              "Create exactly 3 multiple-choice reading comprehension questions. " +
+              "IMPORTANT: Write every question entirely in natural English. " +
+              "Write all 4 answer choices entirely in English. " +
+              "Do not use Korean in questions or answer choices. " +
+              "Use English appropriate for the given students' level. " +
+              "Use only the supplied English passage. Do not invent facts. " +
+              "Create exactly 2 questions about explicit details and 1 question about the main idea or a reasonable inference. " +
+              "Each question must have exactly 4 English answer choices and exactly 1 correct answer. " +
               "Distractors must be plausible but clearly incorrect according to the passage. " +
-              "Explanations must be concise Korean explanations grounded in the passage. " +
+              "Write explanations in concise Korean for Korean students. " +
+              "Explanations must be grounded in the supplied passage. " +
               "answer_index must be zero-based: 0, 1, 2, or 3."
           },
           {
             role: "user",
             content:
               `학생 수준: ${level || "초중등"}\n\n` +
-              `다음 승인된 영어 지문만 근거로 문제를 만들어 주세요.\n` +
+              `다음 승인된 영어 지문만 근거로 영어 독해 문제를 만들어 주세요.\n` +
               JSON.stringify(approved)
           }
         ],
