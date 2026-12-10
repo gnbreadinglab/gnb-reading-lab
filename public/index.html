@@ -828,18 +828,19 @@ function hideAllBlanks() {
   });
 }
 
+
 function enterTVMode() {
   if (!classroomReady) {
     alert('먼저 AI 분석을 완료해 주세요.');
     return;
   }
 
+  // iPhone Safari에서는 네이티브 전체 화면 API를 호출하지 않음
   document.body.classList.add('tv-mode');
-
-  if (document.documentElement.requestFullscreen) {
-    document.documentElement.requestFullscreen().catch(() => {});
-  }
+  window.scrollTo(0, 0);
 }
+
+
 
 document.addEventListener('fullscreenchange', () => {
   if (!document.fullscreenElement) {
