@@ -201,6 +201,161 @@ async function saveGeneratedQuestions(slug, items, level) {
   return questions;
 }
 
+// AI 문장별 번역 및 핵심 단어 빈칸 생성
+app.post("/api/teacher/analyze", teacherOnly, async (req, res) => {
+  try {
+    if (!process.env.OPENAI_API_KEY) {
+      return res.status(503).json({
+        error: "OpenAI API 키가 설정되지 않았습니다."
+      });
+    }
+
+    const { items, level = "초등 영어" } = req.body || {};
+
+    if (!Array.isArray(items) || items.length === 0 || items.length > 80) {
+      return res.status(400).json({
+        error: "분석할 문장은 1~80개까지 입력할 수 있습니다."
+      });
+    }
+
+    const sources = items.map((item) =>
+      typeof item === "string" ? item : item?.source
+    );
+
+    if (sources.some((source) =>
+      typeof source !== "string" ||
+      !source.trim() ||
+      source.length > 2000
+    )) {
+      return res.status(400).json({
+        error: "문장 형식이 올바르지 않습니다."
+      });
+    }
+
+    const response = await fetch(
+      "https://api.openai.com/v1/chat/completions",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${process.env.OPENAI_API_KEY}`
+        },
+        body: JSON.stringify({
+          model: "gpt-4o-mini",
+          messages: [
+            {
+              role: "system",
+              content:
+                "You are an English teaching assistant. " +
+                "Translate each English sentence into natural Korean " +
+                "appropriate for the given student level. " +
+                "Select 1 or 2 important vocabulary words from each sentence " +
+                "that are useful for understanding its meaning. " +
+                "Each selected word must appear exactly in the original sentence. " +
+                "Give a short Korean meaning hint for each selected word. " +
+                "Never rewrite, correct, summarize, or change the original English. " +
+                "Return only a valid JSON object."
+            },
+            {
+              role: "user",
+              content:
+                "Student level: " + level + "\n" +
+                "Analyze these sentences. Preserve their order and index.\n" +
+                "Return this JSON structure: " +
+                '{"items":[{"index":0,"translation":"한국어 해석",' +
+                '"blanks":[{"word":"영어 단어","hint":"한국어 뜻"}]}]}\n' +
+                JSON.stringify(
+                  sources.map((source, index) => ({
+                    index,
+                    source
+                  }))
+                )
+            }
+          ],
+          response_format: {
+            type: "json_object"
+          },
+          max_tokens: 6000
+        })
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      console.error("AI 분석 오류:", data);
+      return res.status(502).json({
+        error: data.error?.message || "AI 분석에 실패했습니다."
+      });
+    }
+
+    const content = data.choices?.[0]?.message?.content;
+
+    if (!content) {
+      return res.status(502).json({
+        error: "AI 분석 결과가 비어 있습니다."
+      });
+    }
+
+    const parsed = JSON.parse(content);
+
+    if (!Array.isArray(parsed.items)) {
+      return res.status(502).json({
+        error: "AI 분석 결과 형식이 올바르지 않습니다."
+      });
+    }
+
+    const resultMap = new Map(
+      parsed.items
+        .filter((item) =>
+          Number.isInteger(item.index) &&
+          item.index >= 0 &&
+          item.index < sources.length
+        )
+        .map((item) => [item.index, item])
+    );
+
+    const results = sources.map((source, index) => {
+      const result = resultMap.get(index) || {};
+
+      const blanks = Array.isArray(result.blanks)
+        ? result.blanks
+            .filter((blank) =>
+              typeof blank.word === "string" &&
+              typeof blank.hint === "string" &&
+              source.includes(blank.word.trim()) &&
+              blank.word.trim().length > 0
+            )
+            .slice(0, 2)
+            .map((blank) => ({
+              word: blank.word.trim(),
+              hint: blank.hint.trim()
+            }))
+        : [];
+
+      return {
+        source,
+        translation:
+          typeof result.translation === "string"
+            ? result.translation
+            : "",
+        blanks
+      };
+    });
+
+    return res.json({
+      success: true,
+      items: results
+    });
+
+  } catch (error) {
+    console.error("문장 분석 오류:", error);
+    return res.status(500).json({
+      error: "문장 분석 중 오류가 발생했습니다."
+    });
+  }
+});
+
 // 교재 사진에서 영어 문장 추출
 app.post("/api/teacher/ocr", teacherOnly, async (req, res) => {
   if (!process.env.OPENAI_API_KEY) {
