@@ -14,12 +14,13 @@ header p{color:#d8c9a5;font-size:13px}
 main{max-width:850px;margin:25px auto;padding:0 16px}
 .card{background:white;border:1px solid #e2dfd7;border-radius:16px;padding:22px;margin-bottom:18px}
 h2{font-size:20px;margin:0 0 16px}
+h3{font-size:17px}
 input,select{width:100%;padding:14px;border:1px solid #d9d7d0;border-radius:9px;font-size:16px;background:white}
 button{background:#18263e;color:white;border:0;border-radius:9px;padding:13px 17px;font-size:15px;cursor:pointer}
-button:disabled{opacity:.35}
+button:disabled{opacity:.35;cursor:not-allowed}
 .status{color:#777;font-size:14px}
 .gold{color:#aa8c51;font-weight:bold}
-.english{font-size:25px;font-weight:bold;line-height:1.5;margin:22px 0}
+.english{font-size:25px;font-weight:bold;line-height:1.7;margin:22px 0}
 .korean{font-size:19px;color:#596477;margin:16px 0}
 .controls{display:flex;flex-wrap:wrap;gap:9px;margin:16px 0}
 .soft{background:#f0eee8;color:#243047}
@@ -33,13 +34,25 @@ button:disabled{opacity:.35}
 .choice.wrong{background:#fae9e7;border-color:#bb6156}
 .feedback{font-size:14px;line-height:1.6;margin-top:12px}
 #quizResult{background:#f7f5ef;border-radius:12px;padding:18px;margin-top:18px}
+.fill-card{border:1px solid #e2dfd7;border-radius:12px;padding:16px;margin:14px 0}
+.fill-sentence{font-size:19px;font-weight:bold;line-height:1.8;margin-bottom:14px}
+.blank-slot{display:inline-block;min-width:75px;text-align:center;border-bottom:2px solid #aa8c51;color:#aa8c51;padding:0 5px;margin:0 3px}
+.fill-row{background:#f7f5ef;padding:12px;border-radius:9px;margin:10px 0}
+.fill-hint{font-size:14px;color:#8a7041;margin-bottom:7px}
+.fill-input{margin:5px 0 8px}
+.fill-feedback{font-size:14px;margin:5px 0;font-weight:bold}
+.correct-text{color:#47865a}
+.wrong-text{color:#bb6156}
+.fill-summary{background:#f7f5ef;border-radius:10px;padding:14px;margin-top:15px;line-height:1.7}
 </style>
 </head>
+
 <body>
 <header>
 <b>GnB Reading Lab</b>
-<p>READ. LISTEN. UNDERSTAND.</p>
+<p>READ. LISTEN. LEARN.</p>
 </header>
+
 <main>
 <section class="card">
 <h2>My Reading Lesson</h2>
@@ -55,22 +68,26 @@ button:disabled{opacity:.35}
 <div class="lesson-info" id="level"></div>
 <div class="gold" id="counter"></div>
 <div class="english" id="english"></div>
+
 <div class="controls">
 <button class="soft" onclick="toggleTranslation()">해석 보기 / 숨기기</button>
 </div>
 <div class="korean" id="korean" hidden></div>
 
 <hr style="border:0;border-top:1px solid #eee;margin:24px 0">
+
 <div class="gold">LISTEN</div>
 <p>영어 음성 선택</p>
 <select id="voiceType" onchange="selectVoice()">
 <option value="female">미국식 여성 목소리</option>
 <option value="male">미국식 남성 목소리</option>
 </select>
+
 <div class="controls">
 <button onclick="speak()">▶ 문장 듣기</button>
 <button class="soft" onclick="speak()">↻ 다시 듣기</button>
 </div>
+
 <div class="controls">
 <button class="soft" onclick="listenAndRead()">문장 보며 듣기</button>
 <button class="soft" onclick="listenOnly()">문장 없이 듣기</button>
@@ -79,8 +96,17 @@ button:disabled{opacity:.35}
 <div class="status" id="voiceStatus">음성을 준비하고 있습니다.</div>
 
 <hr style="border:0;border-top:1px solid #eee;margin:24px 0">
+
+<div class="gold">FILL IN</div>
+<h3>Complete the sentence!</h3>
+<p class="status">한국어 힌트를 보고 빈칸에 알맞은 영어 단어를 입력해 보세요.</p>
+<div id="fillArea"></div>
+
+<hr style="border:0;border-top:1px solid #eee;margin:24px 0">
+
 <h3>KEY VOCABULARY</h3>
 <div id="vocabulary" class="note">등록된 어휘가 없습니다.</div>
+
 <h3 style="margin-top:24px">GRAMMAR NOTE</h3>
 <div id="grammar" class="note">등록된 문법 메모가 없습니다.</div>
 
@@ -107,10 +133,13 @@ let voices=[];
 let questions=[];
 let answers={};
 let checked={};
+let fillAnswers={};
+let fillChecked={};
 
 function loadVoices(){
  voices=window.speechSynthesis ? speechSynthesis.getVoices() : [];
 }
+
 if(window.speechSynthesis){
  loadVoices();
  speechSynthesis.onvoiceschanged=loadVoices;
@@ -119,24 +148,52 @@ if(window.speechSynthesis){
 async function loadLesson(){
  const status=document.getElementById('status');
  const slug=document.getElementById('slug').value.trim();
- if(!slug){status.textContent='학습 코드를 입력해 주세요.';return;}
+
+ if(!slug){
+  status.textContent='학습 코드를 입력해 주세요.';
+  return;
+ }
+
  status.textContent='학습 자료를 불러오는 중입니다...';
+
  try{
-  const response=await fetch('/api/student/lessons/'+encodeURIComponent(slug));
+  const response=await fetch(
+   '/api/student/lessons/'+encodeURIComponent(slug)
+  );
+
   const data=await response.json();
-  if(!response.ok)throw new Error(data.error||'자료를 찾을 수 없습니다.');
+
+  if(!response.ok){
+   throw new Error(data.error||'자료를 찾을 수 없습니다.');
+  }
+
   items=data.items||[];
-  if(!items.length)throw new Error('승인된 문장이 없습니다.');
+
+  if(!items.length){
+   throw new Error('승인된 문장이 없습니다.');
+  }
+
   current=0;
   questions=data.understand_questions||[];
   answers={};
   checked={};
-  document.getElementById('title').textContent=data.title||'Reading Lesson';
-  document.getElementById('level').textContent=data.level||'';
+  fillAnswers={};
+  fillChecked={};
+
+  document.getElementById('title').textContent=
+   data.title||'Reading Lesson';
+
+  document.getElementById('level').textContent=
+   data.level||'';
+
   document.getElementById('lesson').hidden=false;
-  status.textContent='승인된 문장 '+items.length+'개를 불러왔습니다.';
+
+  status.textContent=
+   '승인된 문장 '+items.length+'개를 불러왔습니다.';
+
   showSentence();
   renderQuestions();
+
  }catch(error){
   status.textContent='불러오기 실패: '+error.message;
  }
@@ -144,27 +201,47 @@ async function loadLesson(){
 
 function showSentence(){
  const item=items[current];
- document.getElementById('counter').textContent='SENTENCE '+(current+1)+' / '+items.length;
- document.getElementById('english').textContent=item.source||'';
+
+ document.getElementById('counter').textContent=
+  'SENTENCE '+(current+1)+' / '+items.length;
+
+ document.getElementById('english').textContent=
+  item.source||'';
+
  document.getElementById('english').style.visibility='visible';
- document.getElementById('korean').textContent=item.translation||'';
+
+ const translation=
+  item.translation||item.translation_draft||'';
+
+ document.getElementById('korean').textContent=translation;
  document.getElementById('korean').hidden=true;
+
  document.getElementById('prev').disabled=current===0;
- document.getElementById('next').disabled=current===items.length-1;
+ document.getElementById('next').disabled=
+  current===items.length-1;
+
  document.getElementById('endMessage').textContent=
- current===items.length-1?'마지막 문장입니다.':'';
+  current===items.length-1?'마지막 문장입니다.':'';
+
  const vocab=document.getElementById('vocabulary');
  vocab.replaceChildren();
+
  if(item.vocabulary&&item.vocabulary.length){
   item.vocabulary.forEach(word=>{
    const p=document.createElement('p');
-   p.textContent=typeof word==='string'?word:
-    [word.word,word.meaning].filter(Boolean).join(' — ');
+   p.textContent=typeof word==='string'
+    ?word
+    :[word.word,word.meaning].filter(Boolean).join(' — ');
    vocab.append(p);
   });
- }else vocab.textContent='등록된 어휘가 없습니다.';
+ }else{
+  vocab.textContent='등록된 어휘가 없습니다.';
+ }
+
  document.getElementById('grammar').textContent=
- item.grammar_note||'등록된 문법 메모가 없습니다.';
+  item.grammar_note||'등록된 문법 메모가 없습니다.';
+
+ renderFillIn();
  stopSpeech();
 }
 
@@ -172,103 +249,359 @@ function toggleTranslation(){
  const el=document.getElementById('korean');
  el.hidden=!el.hidden;
 }
+
 function move(step){
  const next=current+step;
  if(next<0||next>=items.length)return;
+
  current=next;
  showSentence();
 }
 
 function selectVoice(){
  loadVoices();
- const voice=findVoice(document.getElementById('voiceType').value);
+
+ const voice=findVoice(
+  document.getElementById('voiceType').value
+ );
+
  document.getElementById('voiceStatus').textContent=
- voice?'선택된 음성: '+voice.name:
- '기본 음성을 사용합니다.';
+  voice?'선택된 음성: '+voice.name:'기본 음성을 사용합니다.';
 }
+
 function findVoice(type){
- const english=voices.filter(v=>v.lang&&v.lang.toLowerCase().startsWith('en-us'));
+ const english=voices.filter(v=>
+  v.lang&&v.lang.toLowerCase().startsWith('en-us')
+ );
+
  const names=type==='female'
   ?/samantha|ava|zoe|victoria|karen|susan|allison|jenny|aria|female/i
   :/alex|daniel|fred|tom|lee|david|guy|male/i;
- return english.find(v=>names.test(v.name))||english[0]||voices[0]||null;
+
+ return english.find(v=>names.test(v.name))
+  ||english[0]
+  ||voices[0]
+  ||null;
 }
+
 function speak(){
  if(!items.length)return;
+
  if(!window.speechSynthesis){
-  document.getElementById('voiceStatus').textContent='이 기기에서는 음성 기능을 지원하지 않습니다.';
+  document.getElementById('voiceStatus').textContent=
+   '이 기기에서는 음성 기능을 지원하지 않습니다.';
   return;
  }
+
  speechSynthesis.cancel();
- const utterance=new SpeechSynthesisUtterance(items[current].source||'');
- const voice=findVoice(document.getElementById('voiceType').value);
- if(voice){utterance.voice=voice;utterance.lang=voice.lang;}
- else utterance.lang='en-US';
+
+ const utterance=new SpeechSynthesisUtterance(
+  items[current].source||''
+ );
+
+ const voice=findVoice(
+  document.getElementById('voiceType').value
+ );
+
+ if(voice){
+  utterance.voice=voice;
+  utterance.lang=voice.lang;
+ }else{
+  utterance.lang='en-US';
+ }
+
  utterance.rate=0.85;
- utterance.onstart=()=>document.getElementById('voiceStatus').textContent='재생 중입니다.';
+
+ utterance.onstart=()=>{
+  document.getElementById('voiceStatus').textContent='재생 중입니다.';
+ };
+
  utterance.onend=()=>{
   document.getElementById('voiceStatus').textContent='재생이 끝났습니다.';
   document.getElementById('english').style.visibility='visible';
  };
- utterance.onerror=()=>document.getElementById('voiceStatus').textContent='음성 재생을 시작하지 못했습니다.';
+
+ utterance.onerror=()=>{
+  document.getElementById('voiceStatus').textContent=
+   '음성 재생을 시작하지 못했습니다.';
+ };
+
  speechSynthesis.speak(utterance);
 }
+
 function listenAndRead(){
  document.getElementById('english').style.visibility='visible';
  document.getElementById('korean').hidden=true;
  speak();
 }
+
 function listenOnly(){
  document.getElementById('korean').hidden=true;
  document.getElementById('english').style.visibility='hidden';
  speak();
 }
+
 function stopSpeech(){
  if(window.speechSynthesis)speechSynthesis.cancel();
+
  const english=document.getElementById('english');
  if(english)english.style.visibility='visible';
+
  const status=document.getElementById('voiceStatus');
  if(status)status.textContent='정지되었습니다.';
 }
+
+/* FILL IN */
+
+function normalizeAnswer(value){
+ return String(value||'')
+  .trim()
+  .toLowerCase()
+  .replace(/^[^a-z0-9]+|[^a-z0-9]+$/gi,'');
+}
+
+function renderSentenceWithBlanks(source,blanks){
+ const container=document.createElement('div');
+ container.className='fill-sentence';
+
+ const matches=[];
+
+ (blanks||[]).forEach((blank,index)=>{
+  if(!blank.word)return;
+
+  const word=String(blank.word);
+  const position=source.toLowerCase().indexOf(word.toLowerCase());
+
+  if(position!==-1){
+   matches.push({
+    start:position,
+    end:position+word.length,
+    index:index
+   });
+  }
+ });
+
+ matches.sort((a,b)=>a.start-b.start);
+
+ let cursor=0;
+
+ matches.forEach(match=>{
+  if(match.start<cursor)return;
+
+  container.append(
+   document.createTextNode(source.slice(cursor,match.start))
+  );
+
+  const slot=document.createElement('span');
+  slot.className='blank-slot';
+  slot.textContent='( '+(match.index+1)+' )';
+
+  container.append(slot);
+  cursor=match.end;
+ });
+
+ container.append(
+  document.createTextNode(source.slice(cursor))
+ );
+
+ return container;
+}
+
+function renderFillIn(){
+ const container=document.getElementById('fillArea');
+ container.replaceChildren();
+
+ const item=items[current];
+ const blanks=Array.isArray(item.blanks)?item.blanks:[];
+
+ if(!blanks.length){
+  const message=document.createElement('div');
+  message.className='note';
+  message.textContent=
+   '이 문장에는 아직 빈칸 문제가 준비되지 않았습니다.';
+  container.append(message);
+  return;
+ }
+
+ const card=document.createElement('div');
+ card.className='fill-card';
+
+ card.append(
+  renderSentenceWithBlanks(item.source||'',blanks)
+ );
+
+ const title=document.createElement('p');
+ title.className='status';
+ title.textContent='힌트를 참고하여 알맞은 단어를 입력하세요.';
+ card.append(title);
+
+ blanks.forEach((blank,index)=>{
+  const row=document.createElement('div');
+  row.className='fill-row';
+
+  const hint=document.createElement('div');
+  hint.className='fill-hint';
+  hint.textContent=
+   '힌트 '+(index+1)+': '+(blank.hint||'뜻 힌트 없음');
+
+  const input=document.createElement('input');
+  input.className='fill-input';
+  input.type='text';
+  input.autocomplete='off';
+  input.placeholder='영어 단어 입력';
+  input.value=fillAnswers[current+'-'+index]||'';
+  input.disabled=fillChecked[current+'-'+index]===true;
+
+  input.setAttribute('aria-label','빈칸 '+(index+1)+' 정답 입력');
+
+  input.addEventListener('input',()=>{
+   fillAnswers[current+'-'+index]=input.value;
+  });
+
+  const button=document.createElement('button');
+  button.className='soft';
+  button.textContent=
+   fillChecked[current+'-'+index]?'확인 완료':'정답 확인';
+
+  button.disabled=
+   fillChecked[current+'-'+index]===true||
+   !input.value.trim();
+
+  input.addEventListener('input',()=>{
+   button.disabled=!input.value.trim();
+  });
+
+  button.onclick=()=>{
+   checkFillAnswer(index);
+  };
+
+  const feedback=document.createElement('div');
+  feedback.className='fill-feedback';
+
+  if(fillChecked[current+'-'+index]===true){
+   const correct=
+    normalizeAnswer(fillAnswers[current+'-'+index])===
+    normalizeAnswer(blank.word);
+
+   feedback.classList.add(
+    correct?'correct-text':'wrong-text'
+   );
+
+   feedback.textContent=correct
+    ?'정답입니다! 잘했어요.'
+    :'아쉬워요. 정답은 '+blank.word+' 입니다.';
+  }
+
+  row.append(hint,input,button,feedback);
+  card.append(row);
+ });
+
+ const retry=document.createElement('button');
+ retry.className='soft';
+ retry.textContent='이 문장 다시 풀기';
+ retry.onclick=()=>{
+  blanks.forEach((blank,index)=>{
+   delete fillAnswers[current+'-'+index];
+   delete fillChecked[current+'-'+index];
+  });
+  renderFillIn();
+ };
+
+ const completed=blanks.filter((blank,index)=>
+  fillChecked[current+'-'+index]===true
+ ).length;
+
+ const summary=document.createElement('div');
+ summary.className='fill-summary';
+ summary.textContent=
+  '확인한 빈칸: '+completed+' / '+blanks.length;
+
+ card.append(summary);
+
+ if(completed===blanks.length){
+  card.append(retry);
+ }
+
+ container.append(card);
+}
+
+function checkFillAnswer(index){
+ const item=items[current];
+ const blank=item.blanks[index];
+ const key=current+'-'+index;
+ const answer=fillAnswers[key]||'';
+
+ if(!answer.trim())return;
+
+ fillChecked[key]=true;
+ renderFillIn();
+}
+
+/* UNDERSTAND */
 
 function renderQuestions(){
  const section=document.getElementById('understand');
  const container=document.getElementById('questions');
  const result=document.getElementById('quizResult');
+
  container.replaceChildren();
  result.hidden=true;
+
  if(!questions.length){
   section.hidden=false;
-  container.textContent='아직 이해 확인 문제가 준비되지 않았습니다. 선생님께 문의해 주세요.';
+  container.textContent=
+   '아직 이해 확인 문제가 준비되지 않았습니다. 선생님께 문의해 주세요.';
   return;
  }
+
  section.hidden=false;
+
  questions.forEach((q,index)=>{
   const card=document.createElement('div');
   card.className='question';
+
   const title=document.createElement('div');
   title.className='question-title';
   title.textContent=(index+1)+'. '+q.question;
   card.append(title);
+
   q.choices.forEach((choice,choiceIndex)=>{
    const button=document.createElement('button');
    button.className='choice';
    button.textContent=(choiceIndex+1)+'. '+choice;
    button.disabled=checked[index]===true;
-   if(answers[index]===choiceIndex)button.classList.add('selected');
-   if(checked[index]===true&&choiceIndex===q.answer_index)
+
+   if(answers[index]===choiceIndex){
+    button.classList.add('selected');
+   }
+
+   if(checked[index]===true&&choiceIndex===q.answer_index){
     button.classList.add('correct');
-   if(checked[index]===true&&answers[index]===choiceIndex&&choiceIndex!==q.answer_index)
+   }
+
+   if(
+    checked[index]===true&&
+    answers[index]===choiceIndex&&
+    choiceIndex!==q.answer_index
+   ){
     button.classList.add('wrong');
+   }
+
    button.onclick=()=>selectAnswer(index,choiceIndex);
    card.append(button);
   });
+
   const feedback=document.createElement('div');
   feedback.className='feedback';
+
   if(checked[index]===true){
    const isCorrect=answers[index]===q.answer_index;
-   feedback.textContent=(isCorrect?'정답입니다! ':'아쉬워요. 정답은 '+q.choices[q.answer_index]+'. ')+
+
+   feedback.textContent=
+    (isCorrect?'정답입니다! ':'아쉬워요. 정답은 '+
+    q.choices[q.answer_index]+'. ')+
     (q.explanation||'');
+
   }else{
    const check=document.createElement('button');
    check.className='soft';
@@ -277,31 +610,47 @@ function renderQuestions(){
    check.onclick=()=>checkAnswer(index);
    card.append(check);
   }
+
   card.append(feedback);
   container.append(card);
  });
+
  updateResult();
 }
+
 function selectAnswer(index,choiceIndex){
  if(checked[index])return;
+
  answers[index]=choiceIndex;
  renderQuestions();
 }
+
 function checkAnswer(index){
  if(answers[index]===undefined)return;
+
  checked[index]=true;
  renderQuestions();
 }
+
 function updateResult(){
  const result=document.getElementById('quizResult');
- if(!questions.length||Object.keys(checked).length!==questions.length){
+
+ if(
+  !questions.length||
+  Object.keys(checked).length!==questions.length
+ ){
   result.hidden=true;
   return;
  }
+
  const score=questions.reduce((sum,q,index)=>
-  sum+(answers[index]===q.answer_index?1:0),0);
+  sum+(answers[index]===q.answer_index?1:0),0
+ );
+
  result.hidden=false;
- result.textContent='학습 완료! '+questions.length+'문제 중 '+score+'문제를 맞혔어요.';
+ result.textContent=
+  '학습 완료! '+questions.length+
+  '문제 중 '+score+'문제를 맞혔어요.';
 }
 </script>
 </body>
