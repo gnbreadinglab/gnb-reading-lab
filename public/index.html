@@ -173,9 +173,22 @@ button:disabled{opacity:.5;cursor:wait}
 body.tv-mode{
   background:#fff;
 }
-body.tv-mode header,
-body.tv-mode main{
+
+body.tv-mode header{
   display:none;
+}
+
+body.tv-mode main{
+  display:block;
+  max-width:none;
+  margin:0;
+  padding:0;
+}
+
+body.tv-mode main > section:not(#classroomSection){
+  display:none !important;
+}
+
 }
 body.tv-mode #classroomSection{
   display:block!important;
