@@ -36,7 +36,7 @@ main{max-width:850px;margin:22px auto;padding:0 15px}
 }
 h2{font-size:18px;margin:0 0 12px;color:var(--n)}
 label{display:block;font-weight:600;margin-top:12px}
-input,textarea{
+input,textarea,select{
   width:100%;
   padding:12px;
   border:1px solid var(--l);
@@ -60,6 +60,7 @@ button{
   margin:5px 4px 5px 0;
 }
 button.gold{background:#927744}
+button.light{background:#e9e5dc;color:var(--n)}
 button:disabled{opacity:.5;cursor:wait}
 .hint{font-size:13px;color:#687080}
 .status{
@@ -112,11 +113,108 @@ button:disabled{opacity:.5;cursor:wait}
   margin:0;
   cursor:pointer;
 }
-.approved-label{
-  color:#47734f;
-  font-weight:700;
-}
+.approved-label{color:#47734f;font-weight:700}
 #analysisPreview{display:none}
+
+/* TV 수업 모드 */
+#classroomSection{display:none}
+.classroom-controls{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px;
+}
+.classroom-controls label{margin-top:5px}
+.passage-board{
+  background:#fffefa;
+  border:1px solid var(--l);
+  border-radius:12px;
+  padding:24px;
+  margin-top:16px;
+  font-size:23px;
+  line-height:2.15;
+  color:#18263e;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+.blank-slot{
+  display:inline-flex;
+  flex-direction:column;
+  align-items:center;
+  vertical-align:middle;
+  margin:0 3px;
+  min-width:85px;
+  cursor:pointer;
+  border-bottom:2px solid #927744;
+  text-align:center;
+}
+.blank-answer{
+  font-size:.8em;
+  font-weight:700;
+  color:#47734f;
+  line-height:1.4;
+}
+.blank-hint{
+  font-size:.48em;
+  color:#927744;
+  line-height:1.3;
+  font-weight:500;
+}
+.blank-slot.revealed{
+  border-bottom-color:#47734f;
+}
+.classroom-toolbar{
+  display:flex;
+  flex-wrap:wrap;
+  gap:5px;
+  margin-top:12px;
+}
+.classroom-toolbar button{margin:0}
+#classroomStatus{margin-top:10px}
+body.tv-mode{
+  background:#fff;
+}
+body.tv-mode header,
+body.tv-mode main{
+  display:none;
+}
+body.tv-mode #classroomSection{
+  display:block!important;
+  position:fixed;
+  inset:0;
+  z-index:9999;
+  overflow:auto;
+  background:#fff;
+  padding:35px 5vw;
+}
+body.tv-mode #classroomSection .card{
+  border:0;
+  max-width:1400px;
+  margin:auto;
+  padding:10px;
+}
+body.tv-mode .passage-board{
+  border:0;
+  font-size:clamp(25px,3vw,42px);
+  line-height:2.1;
+  padding:35px 15px;
+}
+body.tv-mode .classroom-controls{
+  max-width:500px;
+}
+body.tv-mode .classroom-top{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+body.tv-mode .classroom-top h2{
+  font-size:28px;
+}
+@media(max-width:600px){
+  .classroom-controls{grid-template-columns:1fr}
+  .passage-board{font-size:19px;padding:17px;line-height:2}
+  body.tv-mode #classroomSection{padding:15px}
+  body.tv-mode .passage-board{font-size:23px;padding:15px}
+}
 </style>
 </head>
 
@@ -141,33 +239,25 @@ button:disabled{opacity:.5;cursor:wait}
     교재 사진을 선택하면 이미지 크기를 줄인 뒤 영어 문장을 추출합니다.
     글자가 선명하고 반듯하게 촬영된 사진일수록 정확도가 높아요.
   </p>
-
   <label>교재 사진 선택</label>
   <input id="photo" type="file" accept="image/*">
   <img id="preview" class="preview" alt="선택한 교재 사진 미리보기">
-
   <button id="ocrBtn" class="gold" onclick="runOCR()">
     사진에서 영어 문장 추출하기
   </button>
-
-  <div id="ocrStatus" class="status">
-    사진을 선택해 주세요.
-  </div>
+  <div id="ocrStatus" class="status">사진을 선택해 주세요.</div>
 </section>
 
 <section class="card">
   <h2>3. 문장 확인 및 AI 분석</h2>
-
   <label>교재명</label>
   <input id="title" value="Subject Train 3 — Honeybees!">
-
   <label>학습 대상</label>
   <input id="level" value="초등 고학년">
 
   <button id="analyzeBtn" class="gold" onclick="analyzeItems()">
     AI 번역 및 빈칸 자동 생성하기
   </button>
-
   <div id="analyzeStatus" class="status">
     문장을 추출한 뒤 AI 분석을 실행해 주세요.
   </div>
@@ -177,18 +267,9 @@ button:disabled{opacity:.5;cursor:wait}
     <p class="hint">
       문장과 번역, 빈칸을 확인한 뒤 학생에게 보여줄 문장에 체크해 주세요.
     </p>
-
-    <button class="gold" onclick="setAllApproved(true)">
-      전체 문장 승인
-    </button>
-    <button onclick="setAllApproved(false)">
-      전체 승인 해제
-    </button>
-
-    <div id="approvalStatus" class="status">
-      승인된 문장이 없습니다.
-    </div>
-
+    <button class="gold" onclick="setAllApproved(true)">전체 문장 승인</button>
+    <button onclick="setAllApproved(false)">전체 승인 해제</button>
+    <div id="approvalStatus" class="status">승인된 문장이 없습니다.</div>
     <div id="resultList"></div>
   </div>
 
@@ -203,22 +284,68 @@ button:disabled{opacity:.5;cursor:wait}
     "approved": false
   }
 ]</textarea>
+  <p class="hint">원문, 번역, 빈칸 정보를 확인하고 수정할 수 있습니다.</p>
+</section>
+
+<!-- 신규: 교사용 전체 지문 빈칸 수업 모드 -->
+<section class="card" id="classroomSection">
+  <div class="classroom-top">
+    <h2>5. 전체 지문 빈칸 수업 모드</h2>
+    <span class="hint">TEACHER ONLY</span>
+  </div>
 
   <p class="hint">
-    원문, 번역, 빈칸 정보를 확인하고 수정할 수 있습니다.
+    AI 분석에서 생성된 핵심 단어를 후보로 사용합니다.
+    셔플 버튼을 누르면 후보 중 무작위로 빈칸이 선정됩니다.
+    이 기능은 학생 페이지에 게시되지 않습니다.
+  </p>
+
+  <div class="classroom-controls">
+    <div>
+      <label for="blankCount">빈칸 개수</label>
+      <select id="blankCount">
+        <option value="3">3개</option>
+        <option value="5" selected>5개</option>
+        <option value="8">8개</option>
+        <option value="10">10개</option>
+        <option value="15">15개</option>
+        <option value="20">20개</option>
+      </select>
+    </div>
+    <div>
+      <label for="hintMode">한국어 힌트</label>
+      <select id="hintMode">
+        <option value="show">힌트 표시</option>
+        <option value="hide">힌트 숨김</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="classroom-toolbar">
+    <button class="gold" onclick="shuffleClassroom()">단어 셔플</button>
+    <button onclick="revealAllBlanks()">정답 전체 공개</button>
+    <button class="light" onclick="hideAllBlanks()">정답 전체 숨기기</button>
+    <button class="light" onclick="enterTVMode()">TV 전체 화면</button>
+  </div>
+
+  <div id="classroomStatus" class="status">
+    먼저 3번에서 AI 분석을 완료해 주세요.
+  </div>
+
+  <div id="passageBoard" class="passage-board">
+    AI 분석 후 이곳에 전체 지문이 표시됩니다.
+  </div>
+
+  <p class="hint">
+    수업 팁: 빈칸을 클릭하면 해당 단어의 정답이 공개됩니다.
+    TV 전체 화면을 종료하려면 ESC 키를 누르세요.
   </p>
 </section>
 
 <section class="card">
   <h2>4. 학생 페이지에 게시</h2>
-  <p class="hint">
-    승인된 문장만 학생 페이지에 표시됩니다.
-  </p>
-
-  <button id="publishBtn" onclick="publish()">
-    클라우드에 게시하기
-  </button>
-
+  <p class="hint">승인된 문장만 학생 페이지에 표시됩니다.</p>
+  <button id="publishBtn" onclick="publish()">클라우드에 게시하기</button>
   <div id="publishStatus" class="status">
     게시 전 문장과 승인 상태를 확인해 주세요.
   </div>
@@ -230,13 +357,14 @@ button:disabled{opacity:.5;cursor:wait}
 const photoInput = document.getElementById('photo');
 const preview = document.getElementById('preview');
 
+let classroomBlanks = [];
+let classroomReady = false;
+
 function readItems() {
   const items = JSON.parse(document.getElementById('items').value);
-
   if (!Array.isArray(items)) {
     throw new Error('문장 자료 형식이 올바르지 않습니다.');
   }
-
   return items;
 }
 
@@ -247,7 +375,6 @@ function writeItems(items) {
 
 photoInput.addEventListener('change', () => {
   const file = photoInput.files[0];
-
   if (!file) return;
 
   preview.src = URL.createObjectURL(file);
@@ -279,14 +406,7 @@ function compressImage(file) {
         canvas.height = Math.round(img.height * scale);
 
         const ctx = canvas.getContext('2d');
-
-        ctx.drawImage(
-          img,
-          0,
-          0,
-          canvas.width,
-          canvas.height
-        );
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
         resolve(canvas.toDataURL('image/jpeg', 0.82));
       };
@@ -308,7 +428,6 @@ async function runOCR() {
     status.textContent = '교사 비밀번호를 먼저 입력해 주세요.';
     return;
   }
-
   if (!file) {
     status.textContent = '먼저 교재 사진을 선택해 주세요.';
     return;
@@ -334,7 +453,6 @@ async function runOCR() {
     if (!response.ok) {
       throw new Error(result.error || '문장 추출에 실패했습니다.');
     }
-
     if (!Array.isArray(result.sentences) || result.sentences.length === 0) {
       throw new Error('추출된 문장이 없습니다. 사진을 더 선명하게 촬영해 주세요.');
     }
@@ -351,8 +469,8 @@ async function runOCR() {
       .filter(item => item.source);
 
     writeItems(items);
-
     document.getElementById('analysisPreview').style.display = 'none';
+    resetClassroom();
 
     status.textContent =
       `추출 완료! 총 ${items.length}개 문장을 확인해 주세요.`;
@@ -370,15 +488,11 @@ async function analyzeItems() {
   const button = document.getElementById('analyzeBtn');
 
   try {
-    if (!password) {
-      throw new Error('교사 비밀번호를 입력해 주세요.');
-    }
+    if (!password) throw new Error('교사 비밀번호를 입력해 주세요.');
 
     const items = readItems();
 
-    if (items.length === 0) {
-      throw new Error('분석할 문장이 없습니다.');
-    }
+    if (items.length === 0) throw new Error('분석할 문장이 없습니다.');
 
     if (items.some(item =>
       typeof item.source !== 'string' || !item.source.trim()
@@ -426,9 +540,10 @@ async function analyzeItems() {
 
     writeItems(updatedItems);
     renderAnalysis(updatedItems);
+    prepareClassroom(updatedItems);
 
     status.textContent =
-      `AI 분석 완료! ${updatedItems.length}개 문장의 번역과 빈칸이 생성되었습니다. 이제 승인할 문장을 선택해 주세요.`;
+      `AI 분석 완료! ${updatedItems.length}개 문장의 번역과 빈칸이 생성되었습니다.`;
 
   } catch (error) {
     status.textContent = 'AI 분석 실패: ' + error.message;
@@ -438,17 +553,15 @@ async function analyzeItems() {
 }
 
 function updateApprovalStatus(items) {
-  const approvedCount = items.filter(item => item.approved === true).length;
-  const status = document.getElementById('approvalStatus');
+  const approvedCount =
+    items.filter(item => item.approved === true).length;
 
+  const status = document.getElementById('approvalStatus');
   status.textContent =
     `전체 ${items.length}개 문장 중 ${approvedCount}개 승인 완료`;
 
-  if (approvedCount > 0) {
-    status.style.color = '#47734f';
-  } else {
-    status.style.color = '#687080';
-  }
+  status.style.color =
+    approvedCount > 0 ? '#47734f' : '#687080';
 }
 
 function setAllApproved(value) {
@@ -457,10 +570,8 @@ function setAllApproved(value) {
       ...item,
       approved: value
     }));
-
     writeItems(items);
     renderAnalysis(items);
-
   } catch (error) {
     document.getElementById('analyzeStatus').textContent =
       '승인 상태 변경 실패: ' + error.message;
@@ -549,6 +660,193 @@ function renderAnalysis(items) {
   document.getElementById('analysisPreview').style.display = 'block';
 }
 
+/* 전체 지문 수업 모드 */
+
+function resetClassroom() {
+  classroomBlanks = [];
+  classroomReady = false;
+  document.getElementById('classroomSection').style.display = 'none';
+  document.getElementById('passageBoard').textContent =
+    'AI 분석 후 이곳에 전체 지문이 표시됩니다.';
+  document.getElementById('classroomStatus').textContent =
+    '먼저 3번에서 AI 분석을 완료해 주세요.';
+}
+
+function prepareClassroom(items) {
+  const candidates = [];
+
+  items.forEach((item, sentenceIndex) => {
+    const blanks = Array.isArray(item.blanks) ? item.blanks : [];
+
+    blanks.forEach(blank => {
+      if (!blank.word || !String(blank.word).trim()) return;
+
+      candidates.push({
+        word: String(blank.word).trim(),
+        hint: String(blank.hint || ''),
+        sentenceIndex
+      });
+    });
+  });
+
+  // 중복 단어 제거
+  const unique = [];
+  const seen = new Set();
+
+  candidates.forEach(candidate => {
+    const key = candidate.word.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      unique.push(candidate);
+    }
+  });
+
+  classroomBlanks = unique;
+  classroomReady = true;
+
+  document.getElementById('classroomSection').style.display = 'block';
+
+  document.getElementById('classroomStatus').textContent =
+    unique.length
+      ? `수업 모드 준비 완료! AI가 선정한 핵심 단어 후보 ${unique.length}개를 준비했습니다.`
+      : 'AI 분석 결과에 빈칸 후보가 없습니다. 먼저 AI 분석을 다시 실행해 주세요.';
+
+  renderPassage([]);
+}
+
+function shuffleClassroom() {
+  if (!classroomReady) {
+    alert('먼저 AI 분석을 완료해 주세요.');
+    return;
+  }
+
+  if (classroomBlanks.length === 0) {
+    alert('빈칸 후보 단어가 없습니다.');
+    return;
+  }
+
+  const requested = Number(document.getElementById('blankCount').value);
+  const shuffled = [...classroomBlanks];
+
+  // Fisher-Yates 무작위 섞기
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+
+  const selected = shuffled.slice(
+    0,
+    Math.min(requested, shuffled.length)
+  );
+
+  renderPassage(selected);
+
+  document.getElementById('classroomStatus').textContent =
+    `${selected.length}개 단어를 무작위로 선정했습니다. 후보 ${classroomBlanks.length}개 중 추첨했습니다.`;
+}
+
+function renderPassage(selected) {
+  const board = document.getElementById('passageBoard');
+  board.replaceChildren();
+
+  const items = readItems();
+  const selectedMap = new Map();
+
+  selected.forEach(candidate => {
+    selectedMap.set(candidate.word.toLowerCase(), candidate);
+  });
+
+  items.forEach((item, sentenceIndex) => {
+    const sentence = String(item.source || '');
+    const paragraph = document.createElement('span');
+
+    // 단어와 문장부호를 보존하면서 선택 단어만 빈칸으로 변환
+    const parts = sentence.split(/(\b[\w'-]+\b)/g);
+
+    parts.forEach(part => {
+      const candidate = selectedMap.get(part.toLowerCase());
+
+      if (candidate && part.toLowerCase() === candidate.word.toLowerCase()) {
+        const slot = document.createElement('span');
+        slot.className = 'blank-slot';
+
+        const answer = document.createElement('span');
+        answer.className = 'blank-answer';
+        answer.textContent = part;
+        answer.hidden = true;
+
+        const hint = document.createElement('span');
+        hint.className = 'blank-hint';
+        hint.textContent = candidate.hint
+          ? `(${candidate.hint})`
+          : '';
+        hint.hidden =
+          document.getElementById('hintMode').value !== 'show';
+
+        slot.append(answer, hint);
+
+        slot.addEventListener('click', () => {
+          answer.hidden = !answer.hidden;
+          slot.classList.toggle('revealed', !answer.hidden);
+        });
+
+        paragraph.append(slot);
+      } else {
+        paragraph.append(document.createTextNode(part));
+      }
+    });
+
+    board.append(paragraph);
+    board.append(document.createTextNode(' '));
+  });
+}
+
+function revealAllBlanks() {
+  document.querySelectorAll('.blank-answer').forEach(answer => {
+    answer.hidden = false;
+    answer.parentElement.classList.add('revealed');
+  });
+}
+
+function hideAllBlanks() {
+  document.querySelectorAll('.blank-answer').forEach(answer => {
+    answer.hidden = true;
+    answer.parentElement.classList.remove('revealed');
+  });
+}
+
+function enterTVMode() {
+  if (!classroomReady) {
+    alert('먼저 AI 분석을 완료해 주세요.');
+    return;
+  }
+
+  document.body.classList.add('tv-mode');
+
+  if (document.documentElement.requestFullscreen) {
+    document.documentElement.requestFullscreen().catch(() => {});
+  }
+}
+
+document.addEventListener('fullscreenchange', () => {
+  if (!document.fullscreenElement) {
+    document.body.classList.remove('tv-mode');
+  }
+});
+
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape') {
+    document.body.classList.remove('tv-mode');
+  }
+});
+
+document.getElementById('hintMode').addEventListener('change', () => {
+  const show = document.getElementById('hintMode').value === 'show';
+  document.querySelectorAll('.blank-hint').forEach(hint => {
+    hint.hidden = !show;
+  });
+});
+
 async function publish() {
   const status = document.getElementById('publishStatus');
   const button = document.getElementById('publishBtn');
@@ -566,7 +864,8 @@ async function publish() {
       throw new Error('게시할 문장이 없습니다.');
     }
 
-    const approvedItems = items.filter(item => item.approved === true);
+    const approvedItems =
+      items.filter(item => item.approved === true);
 
     if (approvedItems.length === 0) {
       throw new Error('승인된 문장이 없습니다. 먼저 문장을 승인해 주세요.');
@@ -596,7 +895,6 @@ async function publish() {
     }
 
     const studentUrl = location.origin + result.studentUrl;
-
     status.replaceChildren();
 
     const message = document.createElement('p');
