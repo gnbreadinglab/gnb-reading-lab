@@ -6,26 +6,106 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>GnB Reading Lab · Teacher</title>
 <style>
-:root{--n:#18263e;--i:#f7f5ef;--g:#b69a61;--l:#dedbd2}
+:root{
+  --n:#18263e;
+  --i:#f7f5ef;
+  --g:#b69a61;
+  --l:#dedbd2;
+}
 *{box-sizing:border-box}
-body{margin:0;background:var(--i);color:#273248;font:15px/1.6 Arial,sans-serif}
-header{background:var(--n);color:white;padding:22px 18px}
+body{
+  margin:0;
+  background:var(--i);
+  color:#273248;
+  font:15px/1.6 Arial,sans-serif;
+}
+header{
+  background:var(--n);
+  color:white;
+  padding:22px 18px;
+}
 header b{font-size:20px;letter-spacing:.3px}
 header div{font-size:13px;color:#ddd;margin-top:4px}
 main{max-width:850px;margin:22px auto;padding:0 15px}
-.card{background:white;border:1px solid var(--l);border-radius:13px;padding:18px;margin-bottom:15px}
+.card{
+  background:white;
+  border:1px solid var(--l);
+  border-radius:13px;
+  padding:18px;
+  margin-bottom:15px;
+}
 h2{font-size:18px;margin:0 0 12px;color:var(--n)}
 label{display:block;font-weight:600;margin-top:12px}
-input,textarea{width:100%;padding:12px;border:1px solid var(--l);border-radius:8px;font:inherit;margin:6px 0}
-textarea{min-height:220px;font-family:monospace;font-size:13px}
-button{background:var(--n);color:white;border:0;border-radius:8px;padding:12px 16px;font:inherit;cursor:pointer;margin:5px 4px 5px 0}
+input,textarea{
+  width:100%;
+  padding:12px;
+  border:1px solid var(--l);
+  border-radius:8px;
+  font:inherit;
+  margin:6px 0;
+}
+textarea{
+  min-height:220px;
+  font-family:monospace;
+  font-size:13px;
+}
+button{
+  background:var(--n);
+  color:white;
+  border:0;
+  border-radius:8px;
+  padding:12px 16px;
+  font:inherit;
+  cursor:pointer;
+  margin:5px 4px 5px 0;
+}
 button.gold{background:#927744}
 button:disabled{opacity:.5;cursor:wait}
 .hint{font-size:13px;color:#687080}
-.status{background:#f5f2e9;padding:12px;border-radius:8px;margin:12px 0;overflow-wrap:anywhere}
-.preview{max-width:100%;max-height:260px;display:none;margin:10px 0;border-radius:8px}
+.status{
+  background:#f5f2e9;
+  padding:12px;
+  border-radius:8px;
+  margin:12px 0;
+  overflow-wrap:anywhere;
+}
+.preview{
+  max-width:100%;
+  max-height:260px;
+  display:none;
+  margin:10px 0;
+  border-radius:8px;
+}
+.result-card{
+  border:1px solid var(--l);
+  border-radius:10px;
+  padding:13px;
+  margin:10px 0;
+  background:#fffefa;
+}
+.result-card p{margin:5px 0}
+.english{font-weight:700;color:var(--n)}
+.translation{color:#596477}
+.blank{
+  display:inline-block;
+  background:#f3ead7;
+  color:#765d30;
+  padding:2px 7px;
+  border-radius:5px;
+  margin:2px;
+}
+.hint-tag{
+  display:inline-block;
+  background:#f1f1ed;
+  padding:3px 8px;
+  border-radius:5px;
+  font-size:13px;
+  margin:3px 3px 3px 0;
+}
+#analysisPreview{display:none}
 </style>
 </head>
+
 <body>
 <header>
   <b>GnB Reading Lab</b>
@@ -33,6 +113,7 @@ button:disabled{opacity:.5;cursor:wait}
 </header>
 
 <main>
+
 <section class="card">
   <h2>1. 교사 인증</h2>
   <label>교사 비밀번호</label>
@@ -42,39 +123,82 @@ button:disabled{opacity:.5;cursor:wait}
 
 <section class="card">
   <h2>2. 교재 이미지에서 문장 추출</h2>
-  <p class="hint">교재 사진을 선택하면 이미지 크기를 줄인 뒤 영어 문장을 추출합니다. 글자가 선명하고 반듯하게 촬영된 사진일수록 정확도가 높아요.</p>
+  <p class="hint">
+    교재 사진을 선택하면 이미지 크기를 줄인 뒤 영어 문장을 추출합니다.
+    글자가 선명하고 반듯하게 촬영된 사진일수록 정확도가 높아요.
+  </p>
+
   <label>교재 사진 선택</label>
   <input id="photo" type="file" accept="image/*">
+
   <img id="preview" class="preview" alt="선택한 교재 사진 미리보기">
-  <button id="ocrBtn" class="gold" onclick="runOCR()">사진에서 영어 문장 추출하기</button>
-  <div id="ocrStatus" class="status">사진을 선택해 주세요.</div>
+
+  <button id="ocrBtn" class="gold" onclick="runOCR()">
+    사진에서 영어 문장 추출하기
+  </button>
+
+  <div id="ocrStatus" class="status">
+    사진을 선택해 주세요.
+  </div>
 </section>
 
 <section class="card">
-  <h2>3. 문장 확인 및 수정</h2>
+  <h2>3. 문장 확인 및 AI 분석</h2>
+
   <label>교재명</label>
   <input id="title" value="Subject Train 3 — Honeybees!">
+
   <label>학습 대상</label>
   <input id="level" value="초등 고학년">
-  <label>추출된 문장 자료</label>
+
+  <button id="analyzeBtn" class="gold" onclick="analyzeItems()">
+    AI 번역 및 빈칸 자동 생성하기
+  </button>
+
+  <div id="analyzeStatus" class="status">
+    문장을 추출한 뒤 AI 분석을 실행해 주세요.
+  </div>
+
+  <div id="analysisPreview">
+    <h2>AI 분석 결과 미리보기</h2>
+    <div id="resultList"></div>
+  </div>
+
+  <label>추출 및 분석된 문장 자료</label>
+
   <textarea id="items">[
   {
     "source": "Can you hear that sound?",
     "translation_draft": "",
     "vocabulary": [],
     "grammar_note": "",
+    "blanks": [],
     "approved": false
   }
 ]</textarea>
-  <p class="hint">문장 추출 후 이곳에서 원문을 수정할 수 있어요. 번역과 어휘·문법은 아직 자동 생성되지 않으며, 승인 여부는 기본적으로 false입니다.</p>
+
+  <p class="hint">
+    원문, 번역, 빈칸 정보를 확인하고 수정할 수 있습니다.
+    AI 분석 결과는 자동 승인되지 않습니다.
+  </p>
 </section>
 
 <section class="card">
   <h2>4. 학생 페이지에 게시</h2>
-  <p class="hint">게시 후 학생용 링크가 생성됩니다. 승인된 문장만 학생 페이지에 표시됩니다.</p>
-  <button id="publishBtn" onclick="publish()">클라우드에 게시하기</button>
-  <div id="publishStatus" class="status">게시 전 문장과 교재명을 확인해 주세요.</div>
+  <p class="hint">
+    게시 후 학생용 링크가 생성됩니다.
+    승인된 문장만 학생 페이지에 표시됩니다.
+  </p>
+
+  <button id="publishBtn" onclick="publish()">
+    클라우드에 게시하기
+  </button>
+
+  <div id="publishStatus" class="status">
+    게시 전 문장과 교재명을 확인해 주세요.
+  </div>
 </section>
+
 </main>
 
 <script>
@@ -83,9 +207,12 @@ const preview = document.getElementById('preview');
 
 photoInput.addEventListener('change', () => {
   const file = photoInput.files[0];
+
   if (!file) return;
+
   preview.src = URL.createObjectURL(file);
   preview.style.display = 'block';
+
   document.getElementById('ocrStatus').textContent =
     '사진이 선택되었습니다. 문장 추출 버튼을 눌러 주세요.';
 });
@@ -94,11 +221,15 @@ function compressImage(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
 
-    reader.onerror = () => reject(new Error('사진 파일을 읽지 못했습니다.'));
+    reader.onerror = () =>
+      reject(new Error('사진 파일을 읽지 못했습니다.'));
+
     reader.onload = () => {
       const img = new Image();
 
-      img.onerror = () => reject(new Error('사진을 열 수 없습니다. JPG 또는 PNG 사진을 사용해 주세요.'));
+      img.onerror = () =>
+        reject(new Error('사진을 열 수 없습니다.'));
+
       img.onload = () => {
         const maxWidth = 1600;
         const scale = Math.min(1, maxWidth / img.width);
@@ -108,7 +239,14 @@ function compressImage(file) {
         canvas.height = Math.round(img.height * scale);
 
         const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+        ctx.drawImage(
+          img,
+          0,
+          0,
+          canvas.width,
+          canvas.height
+        );
 
         resolve(canvas.toDataURL('image/jpeg', 0.82));
       };
@@ -137,7 +275,9 @@ async function runOCR() {
   }
 
   button.disabled = true;
-  status.textContent = '사진을 정리하고 영어 문장을 추출하고 있어요. 잠시 기다려 주세요.';
+
+  status.textContent =
+    '사진을 정리하고 영어 문장을 추출하고 있어요.';
 
   try {
     const imageData = await compressImage(file);
@@ -154,28 +294,182 @@ async function runOCR() {
     const result = await response.json();
 
     if (!response.ok) {
-      throw new Error(result.error || '문장 추출에 실패했습니다.');
+      throw new Error(
+        result.error || '문장 추출에 실패했습니다.'
+      );
     }
 
-    if (!Array.isArray(result.sentences) || result.sentences.length === 0) {
-      throw new Error('추출된 문장이 없습니다. 사진을 더 선명하게 촬영해 주세요.');
+    if (
+      !Array.isArray(result.sentences) ||
+      result.sentences.length === 0
+    ) {
+      throw new Error(
+        '추출된 문장이 없습니다. 사진을 더 선명하게 촬영해 주세요.'
+      );
     }
 
-    const items = result.sentences.map(sentence => ({
-      source: String(sentence).trim(),
-      translation_draft: '',
-      vocabulary: [],
-      grammar_note: '',
-      approved: false
-    })).filter(item => item.source);
+    const items = result.sentences
+      .map(sentence => ({
+        source: String(sentence).trim(),
+        translation_draft: '',
+        vocabulary: [],
+        grammar_note: '',
+        blanks: [],
+        approved: false
+      }))
+      .filter(item => item.source);
 
-    document.getElementById('items').value = JSON.stringify(items, null, 2);
-    status.textContent = `추출 완료! 총 ${items.length}개 문장을 확인하고 수정해 주세요.`;
+    document.getElementById('items').value =
+      JSON.stringify(items, null, 2);
+
+    document.getElementById('analysisPreview').style.display = 'none';
+
+    status.textContent =
+      `추출 완료! 총 ${items.length}개 문장을 확인해 주세요.`;
+
   } catch (error) {
     status.textContent = '추출 실패: ' + error.message;
   } finally {
     button.disabled = false;
   }
+}
+
+async function analyzeItems() {
+  const password = document.getElementById('pw').value;
+  const status = document.getElementById('analyzeStatus');
+  const button = document.getElementById('analyzeBtn');
+
+  try {
+    if (!password) {
+      throw new Error('교사 비밀번호를 입력해 주세요.');
+    }
+
+    const items = JSON.parse(
+      document.getElementById('items').value
+    );
+
+    if (!Array.isArray(items) || items.length === 0) {
+      throw new Error('분석할 문장이 없습니다.');
+    }
+
+    if (items.some(item =>
+      typeof item.source !== 'string' ||
+      !item.source.trim()
+    )) {
+      throw new Error('영어 원문을 확인해 주세요.');
+    }
+
+    button.disabled = true;
+
+    status.textContent =
+      'AI가 문장별 번역과 핵심 단어를 분석하고 있습니다.';
+
+    const response = await fetch('/api/teacher/analyze', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-teacher-password': password
+      },
+      body: JSON.stringify({
+        level: document.getElementById('level').value,
+        items
+      })
+    });
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(
+        result.error || 'AI 분석에 실패했습니다.'
+      );
+    }
+
+    if (
+      !Array.isArray(result.items) ||
+      result.items.length !== items.length
+    ) {
+      throw new Error(
+        'AI 분석 결과의 문장 수가 일치하지 않습니다.'
+      );
+    }
+
+    const updatedItems = items.map((original, index) => {
+      const analyzed = result.items[index];
+
+      return {
+        ...original,
+        source: original.source,
+        translation_draft:
+          analyzed.translation || '',
+        blanks: Array.isArray(analyzed.blanks)
+          ? analyzed.blanks
+          : [],
+        approved: false
+      };
+    });
+
+    document.getElementById('items').value =
+      JSON.stringify(updatedItems, null, 2);
+
+    renderAnalysis(updatedItems);
+
+    status.textContent =
+      `AI 분석 완료! ${updatedItems.length}개 문장의 번역과 빈칸이 생성되었습니다.`;
+
+  } catch (error) {
+    status.textContent =
+      'AI 분석 실패: ' + error.message;
+  } finally {
+    button.disabled = false;
+  }
+}
+
+function renderAnalysis(items) {
+  const container = document.getElementById('resultList');
+
+  container.replaceChildren();
+
+  items.forEach((item, index) => {
+    const card = document.createElement('div');
+    card.className = 'result-card';
+
+    const number = document.createElement('p');
+    number.textContent = `문장 ${index + 1}`;
+    number.style.fontWeight = 'bold';
+
+    const source = document.createElement('p');
+    source.className = 'english';
+    source.textContent = item.source;
+
+    const translation = document.createElement('p');
+    translation.className = 'translation';
+    translation.textContent =
+      '해석: ' + (item.translation_draft || '해석 없음');
+
+    const blankTitle = document.createElement('p');
+    blankTitle.textContent = '빈칸 단어 및 한국어 힌트';
+
+    card.append(number, source, translation, blankTitle);
+
+    if (item.blanks.length === 0) {
+      const empty = document.createElement('p');
+      empty.className = 'hint';
+      empty.textContent = '생성된 빈칸이 없습니다.';
+      card.append(empty);
+    } else {
+      item.blanks.forEach(blank => {
+        const tag = document.createElement('div');
+        tag.className = 'hint-tag';
+        tag.textContent =
+          `${blank.word} → ${blank.hint}`;
+        card.append(tag);
+      });
+    }
+
+    container.append(card);
+  });
+
+  document.getElementById('analysisPreview').style.display = 'block';
 }
 
 async function publish() {
@@ -184,9 +478,15 @@ async function publish() {
 
   try {
     const password = document.getElementById('pw').value;
-    if (!password) throw new Error('교사 비밀번호를 입력해 주세요.');
 
-    const items = JSON.parse(document.getElementById('items').value);
+    if (!password) {
+      throw new Error('교사 비밀번호를 입력해 주세요.');
+    }
+
+    const items = JSON.parse(
+      document.getElementById('items').value
+    );
+
     if (!Array.isArray(items) || items.length === 0) {
       throw new Error('게시할 문장이 없습니다.');
     }
@@ -210,14 +510,19 @@ async function publish() {
     const result = await response.json();
 
     if (!response.ok) {
-      throw new Error(result.error || '게시하지 못했습니다.');
+      throw new Error(
+        result.error || '게시하지 못했습니다.'
+      );
     }
 
-    const studentUrl = location.origin + result.studentUrl;
+    const studentUrl =
+      location.origin + result.studentUrl;
+
     status.replaceChildren();
 
     const message = document.createElement('p');
     message.textContent = '게시 완료! 학생용 링크:';
+
     const link = document.createElement('a');
     link.href = studentUrl;
     link.textContent = studentUrl;
@@ -225,8 +530,10 @@ async function publish() {
     link.rel = 'noopener noreferrer';
 
     status.append(message, link);
+
   } catch (error) {
-    status.textContent = '게시 실패: ' + error.message;
+    status.textContent =
+      '게시 실패: ' + error.message;
   } finally {
     button.disabled = false;
   }
@@ -234,4 +541,3 @@ async function publish() {
 </script>
 </body>
 </html>
-
