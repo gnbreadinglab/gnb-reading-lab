@@ -86,14 +86,6 @@ button:disabled{opacity:.5;cursor:wait}
 .result-card p{margin:5px 0}
 .english{font-weight:700;color:var(--n)}
 .translation{color:#596477}
-.blank{
-  display:inline-block;
-  background:#f3ead7;
-  color:#765d30;
-  padding:2px 7px;
-  border-radius:5px;
-  margin:2px;
-}
 .hint-tag{
   display:inline-block;
   background:#f1f1ed;
@@ -101,6 +93,28 @@ button:disabled{opacity:.5;cursor:wait}
   border-radius:5px;
   font-size:13px;
   margin:3px 3px 3px 0;
+}
+.approval-row{
+  display:flex;
+  align-items:center;
+  gap:9px;
+  margin-top:12px;
+  padding-top:10px;
+  border-top:1px solid var(--l);
+}
+.approval-row input{
+  width:20px;
+  height:20px;
+  margin:0;
+  accent-color:#927744;
+}
+.approval-row label{
+  margin:0;
+  cursor:pointer;
+}
+.approved-label{
+  color:#47734f;
+  font-weight:700;
 }
 #analysisPreview{display:none}
 </style>
@@ -130,7 +144,6 @@ button:disabled{opacity:.5;cursor:wait}
 
   <label>교재 사진 선택</label>
   <input id="photo" type="file" accept="image/*">
-
   <img id="preview" class="preview" alt="선택한 교재 사진 미리보기">
 
   <button id="ocrBtn" class="gold" onclick="runOCR()">
@@ -161,11 +174,25 @@ button:disabled{opacity:.5;cursor:wait}
 
   <div id="analysisPreview">
     <h2>AI 분석 결과 미리보기</h2>
+    <p class="hint">
+      문장과 번역, 빈칸을 확인한 뒤 학생에게 보여줄 문장에 체크해 주세요.
+    </p>
+
+    <button class="gold" onclick="setAllApproved(true)">
+      전체 문장 승인
+    </button>
+    <button onclick="setAllApproved(false)">
+      전체 승인 해제
+    </button>
+
+    <div id="approvalStatus" class="status">
+      승인된 문장이 없습니다.
+    </div>
+
     <div id="resultList"></div>
   </div>
 
   <label>추출 및 분석된 문장 자료</label>
-
   <textarea id="items">[
   {
     "source": "Can you hear that sound?",
@@ -179,14 +206,12 @@ button:disabled{opacity:.5;cursor:wait}
 
   <p class="hint">
     원문, 번역, 빈칸 정보를 확인하고 수정할 수 있습니다.
-    AI 분석 결과는 자동 승인되지 않습니다.
   </p>
 </section>
 
 <section class="card">
   <h2>4. 학생 페이지에 게시</h2>
   <p class="hint">
-    게시 후 학생용 링크가 생성됩니다.
     승인된 문장만 학생 페이지에 표시됩니다.
   </p>
 
@@ -195,7 +220,7 @@ button:disabled{opacity:.5;cursor:wait}
   </button>
 
   <div id="publishStatus" class="status">
-    게시 전 문장과 교재명을 확인해 주세요.
+    게시 전 문장과 승인 상태를 확인해 주세요.
   </div>
 </section>
 
@@ -204,6 +229,21 @@ button:disabled{opacity:.5;cursor:wait}
 <script>
 const photoInput = document.getElementById('photo');
 const preview = document.getElementById('preview');
+
+function readItems() {
+  const items = JSON.parse(document.getElementById('items').value);
+
+  if (!Array.isArray(items)) {
+    throw new Error('문장 자료 형식이 올바르지 않습니다.');
+  }
+
+  return items;
+}
+
+function writeItems(items) {
+  document.getElementById('items').value =
+    JSON.stringify(items, null, 2);
+}
 
 photoInput.addEventListener('change', () => {
   const file = photoInput.files[0];
@@ -275,9 +315,7 @@ async function runOCR() {
   }
 
   button.disabled = true;
-
-  status.textContent =
-    '사진을 정리하고 영어 문장을 추출하고 있어요.';
+  status.textContent = '사진을 정리하고 영어 문장을 추출하고 있어요.';
 
   try {
     const imageData = await compressImage(file);
@@ -294,18 +332,11 @@ async function runOCR() {
     const result = await response.json();
 
     if (!response.ok) {
-      throw new Error(
-        result.error || '문장 추출에 실패했습니다.'
-      );
+      throw new Error(result.error || '문장 추출에 실패했습니다.');
     }
 
-    if (
-      !Array.isArray(result.sentences) ||
-      result.sentences.length === 0
-    ) {
-      throw new Error(
-        '추출된 문장이 없습니다. 사진을 더 선명하게 촬영해 주세요.'
-      );
+    if (!Array.isArray(result.sentences) || result.sentences.length === 0) {
+      throw new Error('추출된 문장이 없습니다. 사진을 더 선명하게 촬영해 주세요.');
     }
 
     const items = result.sentences
@@ -319,8 +350,7 @@ async function runOCR() {
       }))
       .filter(item => item.source);
 
-    document.getElementById('items').value =
-      JSON.stringify(items, null, 2);
+    writeItems(items);
 
     document.getElementById('analysisPreview').style.display = 'none';
 
@@ -344,23 +374,19 @@ async function analyzeItems() {
       throw new Error('교사 비밀번호를 입력해 주세요.');
     }
 
-    const items = JSON.parse(
-      document.getElementById('items').value
-    );
+    const items = readItems();
 
-    if (!Array.isArray(items) || items.length === 0) {
+    if (items.length === 0) {
       throw new Error('분석할 문장이 없습니다.');
     }
 
     if (items.some(item =>
-      typeof item.source !== 'string' ||
-      !item.source.trim()
+      typeof item.source !== 'string' || !item.source.trim()
     )) {
       throw new Error('영어 원문을 확인해 주세요.');
     }
 
     button.disabled = true;
-
     status.textContent =
       'AI가 문장별 번역과 핵심 단어를 분석하고 있습니다.';
 
@@ -379,18 +405,11 @@ async function analyzeItems() {
     const result = await response.json();
 
     if (!response.ok) {
-      throw new Error(
-        result.error || 'AI 분석에 실패했습니다.'
-      );
+      throw new Error(result.error || 'AI 분석에 실패했습니다.');
     }
 
-    if (
-      !Array.isArray(result.items) ||
-      result.items.length !== items.length
-    ) {
-      throw new Error(
-        'AI 분석 결과의 문장 수가 일치하지 않습니다.'
-      );
+    if (!Array.isArray(result.items) || result.items.length !== items.length) {
+      throw new Error('AI 분석 결과의 문장 수가 일치하지 않습니다.');
     }
 
     const updatedItems = items.map((original, index) => {
@@ -399,34 +418,57 @@ async function analyzeItems() {
       return {
         ...original,
         source: original.source,
-        translation_draft:
-          analyzed.translation || '',
-        blanks: Array.isArray(analyzed.blanks)
-          ? analyzed.blanks
-          : [],
+        translation_draft: analyzed.translation || '',
+        blanks: Array.isArray(analyzed.blanks) ? analyzed.blanks : [],
         approved: false
       };
     });
 
-    document.getElementById('items').value =
-      JSON.stringify(updatedItems, null, 2);
-
+    writeItems(updatedItems);
     renderAnalysis(updatedItems);
 
     status.textContent =
-      `AI 분석 완료! ${updatedItems.length}개 문장의 번역과 빈칸이 생성되었습니다.`;
+      `AI 분석 완료! ${updatedItems.length}개 문장의 번역과 빈칸이 생성되었습니다. 이제 승인할 문장을 선택해 주세요.`;
 
   } catch (error) {
-    status.textContent =
-      'AI 분석 실패: ' + error.message;
+    status.textContent = 'AI 분석 실패: ' + error.message;
   } finally {
     button.disabled = false;
   }
 }
 
+function updateApprovalStatus(items) {
+  const approvedCount = items.filter(item => item.approved === true).length;
+  const status = document.getElementById('approvalStatus');
+
+  status.textContent =
+    `전체 ${items.length}개 문장 중 ${approvedCount}개 승인 완료`;
+
+  if (approvedCount > 0) {
+    status.style.color = '#47734f';
+  } else {
+    status.style.color = '#687080';
+  }
+}
+
+function setAllApproved(value) {
+  try {
+    const items = readItems().map(item => ({
+      ...item,
+      approved: value
+    }));
+
+    writeItems(items);
+    renderAnalysis(items);
+
+  } catch (error) {
+    document.getElementById('analyzeStatus').textContent =
+      '승인 상태 변경 실패: ' + error.message;
+  }
+}
+
 function renderAnalysis(items) {
   const container = document.getElementById('resultList');
-
   container.replaceChildren();
 
   items.forEach((item, index) => {
@@ -451,24 +493,59 @@ function renderAnalysis(items) {
 
     card.append(number, source, translation, blankTitle);
 
-    if (item.blanks.length === 0) {
+    const blanks = Array.isArray(item.blanks) ? item.blanks : [];
+
+    if (blanks.length === 0) {
       const empty = document.createElement('p');
       empty.className = 'hint';
       empty.textContent = '생성된 빈칸이 없습니다.';
       card.append(empty);
     } else {
-      item.blanks.forEach(blank => {
+      blanks.forEach(blank => {
         const tag = document.createElement('div');
         tag.className = 'hint-tag';
-        tag.textContent =
-          `${blank.word} → ${blank.hint}`;
+        tag.textContent = `${blank.word} → ${blank.hint}`;
         card.append(tag);
       });
     }
 
+    const approvalRow = document.createElement('div');
+    approvalRow.className = 'approval-row';
+
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.id = `approve-${index}`;
+    checkbox.checked = item.approved === true;
+
+    const approvalLabel = document.createElement('label');
+    approvalLabel.htmlFor = checkbox.id;
+    approvalLabel.textContent = '이 문장을 학생 페이지에 게시';
+    approvalLabel.className =
+      checkbox.checked ? 'approved-label' : '';
+
+    checkbox.addEventListener('change', () => {
+      try {
+        const currentItems = readItems();
+        currentItems[index].approved = checkbox.checked;
+        writeItems(currentItems);
+
+        approvalLabel.className =
+          checkbox.checked ? 'approved-label' : '';
+
+        updateApprovalStatus(currentItems);
+      } catch (error) {
+        checkbox.checked = false;
+        document.getElementById('analyzeStatus').textContent =
+          '승인 상태 저장 실패: ' + error.message;
+      }
+    });
+
+    approvalRow.append(checkbox, approvalLabel);
+    card.append(approvalRow);
     container.append(card);
   });
 
+  updateApprovalStatus(items);
   document.getElementById('analysisPreview').style.display = 'block';
 }
 
@@ -483,16 +560,21 @@ async function publish() {
       throw new Error('교사 비밀번호를 입력해 주세요.');
     }
 
-    const items = JSON.parse(
-      document.getElementById('items').value
-    );
+    const items = readItems();
 
-    if (!Array.isArray(items) || items.length === 0) {
+    if (items.length === 0) {
       throw new Error('게시할 문장이 없습니다.');
     }
 
+    const approvedItems = items.filter(item => item.approved === true);
+
+    if (approvedItems.length === 0) {
+      throw new Error('승인된 문장이 없습니다. 먼저 문장을 승인해 주세요.');
+    }
+
     button.disabled = true;
-    status.textContent = '클라우드에 게시하고 있습니다.';
+    status.textContent =
+      `${approvedItems.length}개 승인 문장을 클라우드에 게시하고 있습니다.`;
 
     const response = await fetch('/api/teacher/lessons', {
       method: 'POST',
@@ -510,18 +592,16 @@ async function publish() {
     const result = await response.json();
 
     if (!response.ok) {
-      throw new Error(
-        result.error || '게시하지 못했습니다.'
-      );
+      throw new Error(result.error || '게시하지 못했습니다.');
     }
 
-    const studentUrl =
-      location.origin + result.studentUrl;
+    const studentUrl = location.origin + result.studentUrl;
 
     status.replaceChildren();
 
     const message = document.createElement('p');
-    message.textContent = '게시 완료! 학생용 링크:';
+    message.textContent =
+      `게시 완료! 승인된 ${approvedItems.length}개 문장이 학생 페이지에 게시되었습니다.`;
 
     const link = document.createElement('a');
     link.href = studentUrl;
@@ -532,8 +612,7 @@ async function publish() {
     status.append(message, link);
 
   } catch (error) {
-    status.textContent =
-      '게시 실패: ' + error.message;
+    status.textContent = '게시 실패: ' + error.message;
   } finally {
     button.disabled = false;
   }
