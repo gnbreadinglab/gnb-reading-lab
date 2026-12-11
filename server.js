@@ -1,4 +1,3 @@
-
 import express from "express";
 import dotenv from "dotenv";
 import crypto from "node:crypto";
@@ -205,6 +204,171 @@ async function saveGeneratedQuestions(slug, items, level) {
   if (error) throw error;
   return questions;
 }
+
+/* --------------------------------------------------
+   교사 임시저장 API
+   teacher_drafts 테이블 사용
+   학생 공개용 reading_lessons와 완전히 분리
+-------------------------------------------------- */
+
+// 임시저장 목록
+app.get("/api/teacher/drafts", teacherOnly, async (_req, res) => {
+  if (!dbReady(res)) return;
+
+  try {
+    const { data, error } = await supabase
+      .from("teacher_drafts")
+      .select("id,title,level,created_at,updated_at")
+      .order("updated_at", { ascending: false });
+
+    if (error) throw error;
+
+    res.set("Cache-Control", "no-store");
+    res.json({
+      ok: true,
+      drafts: data || []
+    });
+  } catch (error) {
+    console.error("임시저장 목록 오류:", error);
+    res.status(500).json({
+      error: "임시저장 목록을 불러오지 못했습니다."
+    });
+  }
+});
+
+// 임시저장 하나 불러오기
+app.get("/api/teacher/drafts/:id", teacherOnly, async (req, res) => {
+  if (!dbReady(res)) return;
+
+  try {
+    const { data, error } = await supabase
+      .from("teacher_drafts")
+      .select("id,title,level,items,created_at,updated_at")
+      .eq("id", req.params.id)
+      .single();
+
+    if (error || !data) {
+      return res.status(404).json({
+        error: "임시저장 자료를 찾을 수 없습니다."
+      });
+    }
+
+    res.set("Cache-Control", "no-store");
+    res.json({
+      ok: true,
+      draft: data
+    });
+  } catch (error) {
+    console.error("임시저장 불러오기 오류:", error);
+    res.status(500).json({
+      error: "임시저장 자료를 불러오지 못했습니다."
+    });
+  }
+});
+
+// 임시저장 생성 또는 업데이트
+app.post("/api/teacher/drafts", teacherOnly, async (req, res) => {
+  if (!dbReady(res)) return;
+
+  try {
+    const {
+      id = null,
+      title = "새 교재",
+      level = "",
+      items
+    } = req.body || {};
+
+    if (
+      typeof title !== "string" ||
+      !title.trim() ||
+      title.length > 200 ||
+      typeof level !== "string" ||
+      level.length > 100 ||
+      !Array.isArray(items) ||
+      items.length === 0 ||
+      items.length > 80
+    ) {
+      return res.status(400).json({
+        error: "제목, 학습 대상, 1~80개 이내의 문장 자료를 확인해 주세요."
+      });
+    }
+
+    if (items.some(item =>
+      !item ||
+      typeof item !== "object" ||
+      typeof item.source !== "string" ||
+      item.source.length > 2000
+    )) {
+      return res.status(400).json({
+        error: "문장 자료 형식이 올바르지 않습니다."
+      });
+    }
+
+    const payload = {
+      title: title.trim(),
+      level: level.trim(),
+      items,
+      updated_at: new Date().toISOString()
+    };
+
+    let data;
+    let error;
+
+    if (id) {
+      const result = await supabase
+        .from("teacher_drafts")
+        .update(payload)
+        .eq("id", id)
+        .select("id,title,level,created_at,updated_at")
+        .single();
+
+      data = result.data;
+      error = result.error;
+    } else {
+      const result = await supabase
+        .from("teacher_drafts")
+        .insert(payload)
+        .select("id,title,level,created_at,updated_at")
+        .single();
+
+      data = result.data;
+      error = result.error;
+    }
+
+    if (error) throw error;
+
+    res.json({
+      ok: true,
+      draft: data
+    });
+  } catch (error) {
+    console.error("임시저장 오류:", error);
+    res.status(500).json({
+      error: "임시저장에 실패했습니다."
+    });
+  }
+});
+
+// 임시저장 삭제
+app.delete("/api/teacher/drafts/:id", teacherOnly, async (req, res) => {
+  if (!dbReady(res)) return;
+
+  try {
+    const { error } = await supabase
+      .from("teacher_drafts")
+      .delete()
+      .eq("id", req.params.id);
+
+    if (error) throw error;
+
+    res.json({ ok: true });
+  } catch (error) {
+    console.error("임시저장 삭제 오류:", error);
+    res.status(500).json({
+      error: "임시저장을 삭제하지 못했습니다."
+    });
+  }
+});
 
 // AI 문장별 번역 및 핵심 단어 빈칸 생성
 app.post("/api/teacher/analyze", teacherOnly, async (req, res) => {
